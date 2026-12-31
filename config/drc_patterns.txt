@@ -1,0 +1,105 @@
+# Small layouts for rules that none of IHP's test layouts breaks (calibre/patterns.rb draws them, 200 um apart). One line for each:
+#   name: layer x1 y1 x2 y2 [x1 y1 x2 y2 ...], poly layer x y x y x y ..., layer ...      in um, layers as IHP's maximal deck names them
+# "ok" in a name: the same with the limit just met.
+EXTB.a:       EXTBlock 0 0 0.3 2
+EXTB.a ok:    EXTBlock 0 0 0.31 2
+EXTB.b:       EXTBlock 0 0 1 2 1.3 0 2.3 2
+EXTB.b ok:    EXTBlock 0 0 1 2 1.31 0 2.31 2
+EXTB.c:       EXTBlock 0 0 1 2, pSD 1.3 0 2.3 2
+EXTB.c ok:    EXTBlock 0 0 1 2, pSD 1.31 0 2.31 2
+NBLB.a:       nBuLay_block 0 0 1.4 4
+NBLB.a ok:    nBuLay_block 0 0 1.5 4
+NBLB.b:       nBuLay_block 0 0 2 4 2.9 0 5 4
+NBLB.b ok:    nBuLay_block 0 0 2 4 3 0 5 4
+NBLB.c:       nBuLay_block 0 0 2 4, nBuLay -0.9 -2 4 6
+NBLB.c ok:    nBuLay_block 0 0 2 4, nBuLay -1 -2 4 6
+NBLB.c over:  nBuLay_block 0 0 2 4, nBuLay 1 -2 4 6
+NBLB.d:       nBuLay_block 0 0 2 4, nBuLay 3.4 0 6 4
+NBLB.d ok:    nBuLay_block 0 0 2 4, nBuLay 3.5 0 6 4
+nSDB.a:       nSD_block 0 0 0.3 2
+nSDB.a ok:    nSD_block 0 0 0.31 2
+nSDB.b:       nSD_block 0 0 1 2 1.3 0 2.3 2
+nSDB.b ok:    nSD_block 0 0 1 2 1.31 0 2.31 2
+nSDB.c:       nSD_block 0 0 1 2, pSD 1.3 0 2.3 2
+nSDB.c ok:    nSD_block 0 0 1 2, pSD 1.31 0 2.31 2
+Sal.a:        SalBlock 0 0 0.4 2
+Sal.a ok:     SalBlock 0 0 0.42 2
+Sal.b:        SalBlock 0 0 1 2 1.4 0 2.4 2
+Sal.b ok:     SalBlock 0 0 1 2 1.42 0 2.42 2
+Sal.c:        Activ 0 0 1 2, SalBlock -0.19 -1 2 3
+Sal.c ok:     Activ 0 0 1 2, SalBlock -0.2 -1 2 3
+Sal.d:        Activ 0 0 1 2, SalBlock 1.19 0 2 2
+Sal.d ok:     Activ 0 0 1 2, SalBlock 1.2 0 2 2
+Sal.e:        Cont 0 0 0.16 0.16, SalBlock 0.35 0 2 2
+Sal.e ok:     Cont 0 0 0.16 0.16, SalBlock 0.36 0 2 2
+NW.c1.dig:    DigiBnd -5 -5 10 10, ThickGateOx -2 -2 8 8, NWell 0 0 5 5, Activ 0.3 1 3 3, pSD 0 0.5 3.5 3.5
+NW.c1.dig ok: DigiBnd -5 -5 10 10, ThickGateOx -2 -2 8 8, NWell 0 0 5 5, Activ 0.31 1 3 3, pSD 0 0.5 3.5 3.5
+NW.c1.dig ov: DigiBnd -5 -5 10 10, ThickGateOx -2 -2 8 8, NWell 0 0 5 5, Activ -1 1 3 3, pSD -1.5 0.5 3.5 3.5
+NW.d1.dig:    DigiBnd -5 -5 10 10, ThickGateOx -4 -4 8 8, NWell 0 0 5 5, Activ -2 1 -0.3 3
+NW.d1.dig ok: DigiBnd -5 -5 10 10, ThickGateOx -4 -4 8 8, NWell 0 0 5 5, Activ -2 1 -0.31 3
+NW.e1.dig:    DigiBnd -5 -5 10 10, ThickGateOx -2 -2 8 8, NWell 0 0 5 5, Activ 0.23 1 3 3
+NW.e1.dig ok: DigiBnd -5 -5 10 10, ThickGateOx -2 -2 8 8, NWell 0 0 5 5, Activ 0.24 1 3 3
+Padc.d:       Passiv 0 0 40 40, dfpad_pillar 0 0 40 40, EdgeSeal 69.9 -10 75 50, Activ 69.9 -10 75 50
+Padc.d ok:    Passiv 0 0 40 40, dfpad_pillar 0 0 40 40, EdgeSeal 70 -10 75 50, Activ 70 -10 75 50
+Rsil.a:       GatPoly 0 0 0.4 6, RES -0.2 1 0.6 5, EXTBlock -0.5 -0.5 0.9 6.5
+Rsil.a ok:    GatPoly 0 0 0.5 6, RES -0.2 1 0.7 5, EXTBlock -0.5 -0.5 1 6.5
+Rsil.b:       GatPoly 0 0 0.6 6, RES -0.2 1 0.8 5, EXTBlock -0.5 -0.5 1.1 6.5, Cont 0.2 5.1 0.36 5.26
+Rsil.b ok:    GatPoly 0 0 0.6 6, RES -0.2 1 0.8 5, EXTBlock -0.5 -0.5 1.1 6.5, Cont 0.2 5.12 0.36 5.28
+Rsil.d:       GatPoly 0 0 0.6 6, RES -0.2 1 0.8 5, EXTBlock -0.5 -0.5 1.1 6.5, pSD 0.75 0 2 6
+Rsil.e:       GatPoly 0 0 0.6 6, RES -0.2 1 0.8 5, EXTBlock -0.17 -0.5 1.1 6.5
+Rsil.e ok:    GatPoly 0 0 0.6 6, RES -0.2 1 0.8 5, EXTBlock -0.18 -0.5 1.1 6.5
+Rsil.f:       GatPoly 0 0 0.6 6, RES -0.2 1 0.8 1.4, EXTBlock -0.5 -0.5 1.1 6.5
+Rsil.f ok:    GatPoly 0 0 0.6 6, RES -0.2 1 0.8 1.5, EXTBlock -0.5 -0.5 1.1 6.5
+Rppd.a:       GatPoly 0 0 0.4 6, pSD -0.5 -0.5 0.9 6.5, SalBlock -0.2 1 0.6 5, EXTBlock -0.5 -0.5 0.9 6.5, Cont 0.1 5.2 0.26 5.36
+Rppd.a ok:    GatPoly 0 0 0.5 6, pSD -0.5 -0.5 1 6.5, SalBlock -0.2 1 0.7 5, EXTBlock -0.5 -0.5 1 6.5, Cont 0.1 5.2 0.26 5.36
+Rppd.b:       GatPoly 0 0 0.6 6, pSD -0.17 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 5, EXTBlock -0.5 -0.5 1.1 6.5, Cont 0.1 5.2 0.26 5.36
+Rppd.c near:  GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 5, EXTBlock -0.5 -0.5 1.1 6.5, Cont 0.1 5.19 0.26 5.35
+Rppd.c far:   GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 5, EXTBlock -0.5 -0.5 1.1 6.5, Cont 0.1 5.21 0.26 5.37
+Rppd.d:       GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 5, EXTBlock -0.17 -0.5 1.1 6.5, Cont 0.1 5.2 0.26 5.36
+Rppd.d ok:    GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 5, EXTBlock -0.18 -0.5 1.1 6.5, Cont 0.1 5.2 0.26 5.36
+Rppd.e:       GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 1.4, EXTBlock -0.5 -0.5 1.1 6.5
+Rppd.e ok:    GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 1.5, EXTBlock -0.5 -0.5 1.1 6.5
+Rhi.a:        GatPoly 0 0 0.4 6, pSD -0.5 -0.5 0.9 6.5, nSD -0.5 -0.5 0.9 6.5, SalBlock -0.2 1 0.6 5, EXTBlock -0.5 -0.5 0.9 6.5, Cont 0.1 5.2 0.26 5.36
+Rhi.a ok:     GatPoly 0 0 0.5 6, pSD -0.5 -0.5 1 6.5, nSD -0.5 -0.5 1 6.5, SalBlock -0.2 1 0.7 5, EXTBlock -0.5 -0.5 1 6.5, Cont 0.1 5.2 0.26 5.36
+Rhi.b:        GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, nSD -0.5 -0.5 1.5 6.5, SalBlock -0.2 1 0.8 5, EXTBlock -0.5 -0.5 1.1 6.5
+Rhi.c:        GatPoly 0 0 0.6 6, pSD -0.17 -0.5 1.1 6.5, nSD -0.17 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 5, EXTBlock -0.5 -0.5 1.1 6.5
+Rhi.c ok:     GatPoly 0 0 0.6 6, pSD -0.18 -0.5 1.1 6.5, nSD -0.18 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 5, EXTBlock -0.5 -0.5 1.1 6.5
+Rhi.d near:   GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, nSD -0.5 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 5, EXTBlock -0.5 -0.5 1.1 6.5, Cont 0.1 5.19 0.26 5.35
+Rhi.d far:    GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, nSD -0.5 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 5, EXTBlock -0.5 -0.5 1.1 6.5, Cont 0.1 5.21 0.26 5.37
+Rhi.e:        GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, nSD -0.5 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 5, EXTBlock -0.17 -0.5 1.1 6.5
+Rhi.e ok:     GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, nSD -0.5 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 5, EXTBlock -0.18 -0.5 1.1 6.5
+Rhi.f:        GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, nSD -0.5 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 1.4, EXTBlock -0.5 -0.5 1.1 6.5
+Rhi.f ok:     GatPoly 0 0 0.6 6, pSD -0.5 -0.5 1.1 6.5, nSD -0.5 -0.5 1.1 6.5, SalBlock -0.2 1 0.8 1.5, EXTBlock -0.5 -0.5 1.1 6.5
+nmosi.b:      nBuLay 0 0 10 10, Activ 1.23 3 5 5
+nmosi.b ok:   nBuLay 0 0 10 10, Activ 1.24 3 5 5
+nmosi.c:      nBuLay 0 0 10 10, NWell 0 0 1 10 9 0 10 10 1 0 9 1 1 9 9 10, Activ 1.38 3 5 5
+nmosi.c ok:   nBuLay 0 0 10 10, NWell 0 0 1 10 9 0 10 10 1 0 9 1 1 9 9 10, Activ 1.39 3 5 5
+nmosi.c corner: nBuLay 0 0 10 10, NWell 0 0 1 10 9 0 10 10 1 0 9 1 1 9 9 10 1 1 2 2, Activ 2.2 2.2 5 5
+nmosi.d:      nBuLay 0 0 0.6 5, NWell -1 0 5 5
+nmosi.d ok:   nBuLay 0 0 0.62 5, NWell -1 0 5 5
+nmosi.f:      nBuLay 0 0 10 10, Activ 3 3 6 6, nSD_block 4 2 4.6 7
+nmosi.f ok:   nBuLay 0 0 10 10, Activ 3 3 6 6, nSD_block 4 2 4.62 7
+nmosi.g:      nBuLay 0 0 10 10, Activ 3 3 6 6, nSD_block 4 2 5 7, SalBlock 3.86 1 6 8
+nmosi.g ok:   nBuLay 0 0 10 10, Activ 3 3 6 6, nSD_block 4 2 5 7, SalBlock 3.85 1 6 8
+CntB.g1 ok:   Activ 0 0 2 2, Cont 0.5 0.5 0.66 1.5, pSD 0.75 0 3 3
+CntB.g1:      Activ 0 0 2 2, Cont 0.5 0.5 0.66 1.5, pSD 0.74 0 3 3
+# slanted edges, for the rules that IHP limits to other angles than the usual 90 degrees
+CntB.g1 11 deg:  Activ 0 0 2 2, Cont 0.5 0.5 0.66 1.5, poly pSD 0.7 0 0.95 3 3 3 3 0
+CntB.g1 45 deg:  Activ 0 0 2 2, Cont 0.5 0.5 0.66 1.5, poly pSD 0.7 1 1.7 2 2.7 1 1.7 0
+CntB.g1 meets:   Activ 0 0 2 2, Cont 0.5 0.5 0.66 1.5, pSD 0.66 0 3 3
+CntB.g1 slanted: Activ 0 0 2 2, Cont 0.5 0.5 0.66 1.5, poly pSD 0.66 0.5 0.86 1.5 3 1.5 3 0.5
+CntB.g1 corner:  Activ 0 0 2 2, Cont 0.5 0.5 0.66 1.5, pSD 0.7 1.54 3 3
+M2.c corner cut: Via1 0 0 0.19 0.19, poly Metal2 -1 -1 -1 1 -0.616 1 1 -0.616 1 -1
+M2.c slanted:    Via1 0 0 0.19 0.19, poly Metal2 -1 -1 -1 1 0.35 1 0.05 -1
+M2.c notch side: Via1 0 0 0.19 0.19, poly Metal2 -1 -1 -1 1 1 1 1 0.9 0.4 0.9 0.193 0.1 0.4 -0.7 1 -0.7 1 -1
+M2.c notch end:  Via1 0 0 0.19 0.19, poly Metal2 -1 -1 -1 1 0.6 1 0.193 0.193 1 0.6 1 -1
+M2.c step:       Via1 0 0 0.19 0.19, poly Metal2 -1 -1 -1 1 0.193 1 0.193 0.193 1 0.193 1 -1
+AFil.i slanted:  Activ_filler 0 0 3 3, poly PWell_block 4 0 5 3 9 3 9 0
+AFil.i 45 deg:   Activ_filler 0 0 3 3, poly PWell_block 4 2 7 5 10 2 7 -1
+AFil.i corner:   Activ_filler 0 0 3 3, PWell_block 4 4 9 9
+AFil.i steep:    Activ_filler 0 0 3 3, poly PWell_block 4 3.5 4.5 9 9 9 9 2.5
+AFil.i meets:    Activ_filler 0 0 3 3, PWell_block 3 0 9 3
+AFil.i point:    Activ_filler 0 0 3 3, PWell_block 3 3 9 9
+AFil.i ends:     Activ_filler 0 0 3 3, PWell_block 3 1 9 9
+nmosi.c slanted: nBuLay 0 0 10 10, poly NWell 0 0 0 10 10 10 10 0 9 0 9 9 1 9 1.3 1 9 1 9 0, Activ 1.6 3 5 5
+CntB.g1 point:   Activ 0 0 2 2, Cont 0.5 0.5 0.66 1.5, pSD 0.66 1.5 3 3

@@ -1,0 +1,258 @@
+# Calibre: decks made from IHP's KLayout decks (calibre/convert.rb runs those with a recorder in place of KLayout's layer engine).
+[drc]
+cases = ["ihp-sg13g2/libs.tech/klayout/tech/drc/testing/testcases/unit/*.gds", "ihp-sg13g2/libs.tech/klayout/tech/drc/testing/testcases/unit/density/*/*.gds"]      # IHP's own error patterns
+max_results = "ALL"
+near = 0.01                 # um: two marks at most this far apart are the same place
+reference_jobs = 8          # KLayout runs at a time
+
+# name: folder of the results; switches: for the conversion; reference: what KLayout gets beyond them; replaced: check sum of the helpers of IHP that
+# calibre/decks.rb replaces; compare: "places" (marks that touch) or "area" (the marked area is the same, for windows)
+[[drc.decks]]
+name = "main"
+deck = "ihp-sg13g2/libs.tech/klayout/tech/drc/ihp-sg13g2.drc"
+switches = { tables = "main", run_mode = "deep" }
+reference = { run_mode = "flat" }
+[[drc.decks.changes]]       # where Calibre differs from IHP's deck in these rules, it has to mark the same as the deck with this change
+rules = ["M?.[ef]", "TM2.bR"]
+edits = [
+  { file = "rule_decks/beol/5_16_metal1.drc", line = "m1_e_l = metal1_drw.sep(m1_e_l1, m1_e_value.um, projection_limits(m1_e_length.um + 0.001.um, nil))", new = "m1_e_l = metal1_drw.sep(m1_e_l1, m1_e_value.um, projection_limits(m1_e_length.um + 0.001.um, nil), transparent)" },
+  { file = "rule_decks/beol/5_16_metal1.drc", line = "m1_f_l = metal1_drw.sep(m1_f_l1, m1_f_value.um, projection_limits(m1_f_length.um + 0.001.um, nil))", new = "m1_f_l = metal1_drw.sep(m1_f_l1, m1_f_value.um, projection_limits(m1_f_length.um + 0.001.um, nil), transparent)" },
+  { file = "rule_decks/beol/5_17_metaln.drc", line = "mn_e_l = met_lay.sep(mn_e_l1, mn_e_value.um, projection_limits(mn_e_length.um + 0.001.um, nil))", new = "mn_e_l = met_lay.sep(mn_e_l1, mn_e_value.um, projection_limits(mn_e_length.um + 0.001.um, nil), transparent)" },
+  { file = "rule_decks/beol/5_17_metaln.drc", line = "mn_f_l = met_lay.sep(mn_f_l1, mn_f_value.um, projection_limits(mn_f_length.um + 0.001.um, nil))", new = "mn_f_l = met_lay.sep(mn_f_l1, mn_f_value.um, projection_limits(mn_f_length.um + 0.001.um, nil), transparent)" },
+  { file = "rule_decks/beol/5_25_topmetal2.drc", line = "tm2_br_l = topmetal2_drw.sep(tm2_br_l2, tm2_br_value.um, projection_limits(tm2_br_length.um + 0.001.um, nil))", new = "tm2_br_l = topmetal2_drw.sep(tm2_br_l2, tm2_br_value.um, projection_limits(tm2_br_length.um + 0.001.um, nil), transparent)" },
+]
+why = "space between lines that are both wide. The deck measures from all metal to the wide metal; the wide copy of a line lies on the line itself, and KLayout takes that for something in between and passes over the pair. With transparent it looks through"
+
+[[drc.decks]]
+name = "antenna"
+deck = "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/antenna.drc"
+switches = { run_mode = "deep" }
+reference = { run_mode = "flat" }
+
+[[drc.decks]]
+name = "density"
+deck = "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/density.drc"
+switches = { density_sanity = "true" }      # as IHP's own test runs it
+replaced = "251c0d6a3878"
+compare = "area"
+[[drc.decks.changes]]
+rules = ["AFil.g*", "M?Fil.h", "M?Fil.k"]
+edits = [{ line = "base_tile_count = DRC::DRCTileCount::new(tile_count_x, tile_count_y)", new = "base_tile_count = DRC::DRCTileCount::new(tile_count_x, tile_count_x == 1 && tile_count_y == 1 ? 2 : tile_count_y)" }]
+why = "on a chip of 800 to 1200 um in both directions the window in the lower left corner is the only one of its pass, and KLayout computes nothing for a single window. IHP's maximal deck has this change, the density deck does not"
+[[drc.decks.changes]]
+rules = ["Slt.i_*"]
+edits = [{ line = "slt_i_l1 = met.sized(-slt_i_w_sz).sized(slt_i_w_sz)", new = "slt_i_l1 = met.sized(-slt_i_w_sz).sized(slt_i_w_sz, acute_limit)" }]
+why = "a metal plate with a corner of 45 degrees, shrunk and grown again: KLayout cuts the corner off unless told to keep it (the change), Calibre keeps it. The plate is larger by the corner, which here decides whether it has enough slits"
+
+[[drc.decks]]
+name = "maximal"
+deck = "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks/sg13g2_maximal.drc"
+switches = { run_mode = "deep" }
+replaced = "b34701ff7657"
+[[drc.decks.changes]]
+rules = ["CntB.g1"]
+edits = [{ line = "max_angle: 0, include_max_angle: true, polygon_output: true", new = "max_angle: 0.001, include_max_angle: true" }]
+why = "the rule is for parallel edges only, and IHP's helper asks KLayout for edges at less than 0.000001 degrees. That is less than KLayout can tell from 0, so it finds none, not even parallel ones. Edges that touch are lost as well: the helper makes a polygon of each mark, and that has no area there"
+
+# drawn by calibre/patterns.rb, with the layer names of the deck
+[[drc.patterns]]
+name = "patterns"
+deck = "main"
+[[drc.patterns]]
+name = "rules"
+deck = "maximal"
+table = "config/drc_patterns.txt"
+
+[[drc.explained]]            # differences that no change of the deck removes; the numbers (missing, extra) and the layouts must fit exactly
+deck = "main"
+rule = "Seal.n"
+layouts = ["density_pass-M1.k", "density_pass-M2.k", "density_pass-M3.k", "density_pass-M4.k", "density_pass-M5.k", "density_pass-TM1.d", "density_pass-TM2.d"]
+missing = 7
+why = "these layouts hold a polygon without area at (0, 0) on the layer of the seal ring. KLayout reports that point, Calibre leaves such shapes out when it reads the layout (and says so)"
+
+[[drc.explained]]
+deck = "main"
+rule = "pSD.c1"
+layouts = ["rules"]
+missing = 4
+why = "the corner of a shape touches the edge of the other from inside, in one point and at 45 degrees: KLayout reports that point, Calibre does not"
+
+[[drc.explained]]            # beyond the change above
+deck = "maximal"
+rule = "CntB.g1"
+layouts = ["rules"]
+extra = 1
+why = "a slanted shape touches the contact bar in one point: Calibre reports it. IHP's helper reports shapes that touch in a point too, but misses it for a slanted one"
+
+[[drc.explained]]            # KLayout 0.30.0 marks the same as Calibre, 0.30.5 does not
+deck = "maximal"
+rule = "M2.c"
+layouts = ["via1"]
+extra = 2
+why = "metal that cuts the corner of a via at a slant: KLayout 0.30.0 and Calibre report the two corners (5 nm), KLayout 0.30.5 no longer does"
+
+[lvs]
+deck = "ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs"
+switches = { lvs = "1", run_mode = "flat" }
+no_layout = ["npn13G2_5t", "npn13G2l_5t", "npn13G2v_5t"]      # symbols of IHP without a layout
+cases = "ihp-sg13g2/libs.tech/klayout/tech/lvs/testing/testcases"
+
+[run]
+jobs = 3                    # Calibre runs at a time; each takes a licence
+timeout = 900               # s, one run
+
+# what the Calibre menu (Calibre Interactive) starts with. SG13G2_DIR is the folder of the library; the menu of the library sets it
+[runsets.drc]
+drcRulesFile = "$SG13G2_DIR/calibre/drc_main.svrf"
+drcRunDir = "calibre_drc"
+drcLayoutGetFromViewer = 1
+cmnWarnLayoutOverwrite = 0
+[runsets.drc_antenna]
+drcRulesFile = "$SG13G2_DIR/calibre/drc_antenna.svrf"
+drcRunDir = "calibre_drc"
+drcLayoutGetFromViewer = 1
+cmnWarnLayoutOverwrite = 0
+[runsets.drc_density]
+drcRulesFile = "$SG13G2_DIR/calibre/drc_density.svrf"
+drcRunDir = "calibre_drc"
+drcLayoutGetFromViewer = 1
+cmnWarnLayoutOverwrite = 0
+[runsets.drc_maximal]
+drcRulesFile = "$SG13G2_DIR/calibre/drc_maximal.svrf"
+drcRunDir = "calibre_drc"
+drcLayoutGetFromViewer = 1
+cmnWarnLayoutOverwrite = 0
+[runsets.lvs]
+lvsRulesFile = "$SG13G2_DIR/calibre/lvs.svrf"
+lvsRunDir = "calibre_lvs"
+lvsLayoutGetFromViewer = 1
+lvsSourceGetFromViewer = 1
+cmnWarnLayoutOverwrite = 0
+cmnWarnSourceOverwrite = 0
+lvsPreTriggers = "{{python3 $SG13G2_DIR/calibre/source.py --here} process 1}"
+
+[lvs.vias]                   # contact layer of IHP's deck = the metal above it
+cont_drw = "metal1_con"
+via1_drw = "metal2_con"
+via2_drw = "metal3_con"
+via3_drw = "metal4_con"
+via4_drw = "metal5_con"
+mim_via = "topmetal1_con"
+topvia1_n_cap = "topmetal1_con"
+topvia2_drw = "topmetal2_con"
+
+[lvs.compare]
+tolerance = 1.0             # percent, for every value; IHP's KLayout deck uses the same kind of limits
+statements = ["LVS REDUCE PARALLEL MOS YES", "LVS REDUCE SPLIT GATES NO", "LVS RECOGNIZE GATES NONE", "LVS CHECK PORT NAMES YES", "LVS ABORT ON SOFTCHK NO", "LVS SPICE PREFER PINS YES", "LVS REPORT MAXIMUM ALL"]
+
+series = ["rsil", "rppd", "rhigh"]      # strips in series count as one resistor, as in IHP's deck
+
+[lvs.mos]
+models = ["sg13_lv_nmos", "sg13_lv_pmos", "sg13_hv_nmos", "sg13_hv_pmos", "rfnmos", "rfpmos", "rfnmoshv", "rfpmoshv"]
+
+[[lvs.explained]]            # cells that match in Calibre and not in KLayout
+cells = ["rppd__3", "rppd__4", "rhigh__3", "rhigh__4"]
+why = "bent resistors: IHP's KLayout deck reports the length of one strip plus one width, which is not the l of the schematic; Calibre compares the length along the middle"
+
+[lvs.test]
+unnamed = ["isolbox__0"]      # labels that reach no terminal, in KLayout neither
+alone = ["ptap1__0"]      # a tap in the bare substrate belongs to the chip, not to its cell: this one gets a run of its own
+# test only: all cells lie on one chip, so these bulk terminals share its substrate
+substrate = { "sub!" = ["rsil", "rppd", "rhigh", "sg13_hv_svaricap"], B = ["sg13_lv_nmos", "sg13_hv_nmos", "rfnmos", "rfnmoshv", "inductor", "inductor3"], BN = ["rfcmim"], S = ["npn13G2", "npn13G2l", "npn13G2v"], C = ["pnpMPA"], SUB = ["ptap1", "isolbox", "sg13_moscap_n"], VSS = ["diodevss_2kv", "diodevss_4kv", "diodevdd_2kv", "diodevdd_4kv"], TIE = ["schottky_nbl1"], PLUS = ["dantenna"] }
+
+# ---- devices: how a line of the schematic's CDL netlist becomes a device for Calibre. pins: in the order of the CDL line; compare: the values the
+# layout is measured for, from the parameters of the schematic (SI units); count: parameters that stand for parallel devices.
+# defaults: for parameters that the CDL line leaves out.
+[lvs.devices]
+rsil = { pins = ["PLUS", "MINUS", "SUB"], compare = { w = "w", l = "l" }, count = ["m"] }
+rppd = { pins = ["PLUS", "MINUS", "SUB"], compare = { w = "w", l = "(b+1)*l + b*(ps+2*w)" }, defaults = { b = 0, ps = 0.18e-6 }, count = ["m"] }
+rhigh = { pins = ["PLUS", "MINUS", "SUB"], compare = { w = "w", l = "(b+1)*l + b*(ps+2*w)" }, defaults = { b = 0, ps = 0.18e-6 }, count = ["m"] }
+cap_cmim = { pins = ["PLUS", "MINUS"], compare = { a = "w*l", p = "2*(w+l)" }, count = ["m"] }
+rfcmim = { pins = ["PLUS", "MINUS", "BN"], compare = { a = "w*l", p = "2*(w+l)" }, count = ["m"] }
+npn13G2 = { pins = ["C", "B", "E", "S"], compare = { a = "we*le", p = "2*(we+le)" }, count = ["Nx", "m"] }
+npn13G2l = { pins = ["C", "B", "E", "S"], compare = { a = "we*le", p = "2*(we+le)" }, count = ["Nx", "m"] }
+npn13G2v = { pins = ["C", "B", "E", "S"], compare = { a = "we*le", p = "2*(we+le)" }, count = ["Nx", "m"] }
+pnpMPA = { pins = ["C", "B", "E"], compare = { a = "a", p = "p" }, count = ["m"] }
+dantenna = { pins = ["A", "C"], compare = { a = "w*l", p = "2*(w+l)" }, count = ["m"] }
+dpantenna = { pins = ["A", "C"], compare = { a = "w*l", p = "2*(w+l)" }, count = ["m"] }
+ptap1 = { pins = ["TIE", "WELL"], compare = { a = "A", p = "P" } }
+ntap1 = { pins = ["TIE", "WELL"], compare = { a = "A", p = "P" } }
+diodevdd_2kv = { pins = ["B", "E", "C"], count = ["m"] }
+diodevdd_4kv = { pins = ["B", "E", "C"], count = ["m"] }
+diodevss_2kv = { pins = ["C", "E", "B"], count = ["m"] }
+diodevss_4kv = { pins = ["C", "E", "B"], count = ["m"] }
+nmoscl_2 = { pins = ["C", "A"], count = ["m"] }
+nmoscl_4 = { pins = ["C", "A"], count = ["m"] }
+schottky_nbl1 = { pins = ["E", "B", "C"], count = ["m"] }
+isolbox = { pins = ["S", "I", "BN"], compare = { a = "w*l", p = "2*(w+l)" } }
+sg13_moscap_n = { pins = ["G", "B"], compare = { a = "w*l", p = "2*(w+l)" }, count = ["m"] }
+sg13_moscap_p = { pins = ["G", "B"], compare = { a = "w*l", p = "2*(w+l)" }, count = ["m"] }
+sg13_hv_svaricap = { pins = ["G1", "W", "G2", "SUB"], compare = { a = "2*Nx*(w+0.15e-6)*l", p = "4*Nx*(w+0.15e-6+l)" } }
+# 0.15 um above: the gate goes on over the active area up to its bar.
+# "connections": nothing but the connections is compared; Calibre measures no winding and no comb (KLayout does)
+inductor = { connections = true, pins = ["LA", "LB", "B"], count = ["m"] }
+inductor3 = { connections = true, pins = ["LA", "LC", "LB", "B"], count = ["m"] }
+cap_cmomi = { connections = true, pins = ["PLUS", "MINUS"], count = ["m"] }
+cap_cmomf = { connections = true, pins = ["PLUS", "MINUS"], count = ["m"] }
+
+# ---- parasitic extraction: Quantus on the LVS result of Calibre, with a technology made from IHP's published layer stack (ITF) by calibre/stack.py
+[pex]
+corners = { typ = "ihp-sg13g2/libs.tech/parasitics/itf/sg13g2_typ.itf", min = "ihp-sg13g2/libs.tech/parasitics/itf/sg13g2_min.itf", max = "ihp-sg13g2/libs.tech/parasitics/itf/sg13g2_max.itf" }
+threads = 8                  # of the characterisation of the stack (once per corner)
+# what an extraction can contain. c, cg, rc: fast, from tables. c_fs, rc_fs: capacitance from the field solver. Use the solver with pre_layout = 0: the tables leave out
+# most of the capacitance between a gate and the contacts and edges of source and drain (62 against 190 aF/um), which pre_layout = 0 takes out of the transistor model
+types = { r = "r_only", c = "c_only_coupled", cg = "c_only_decoupled", rc = "rc_coupled", c_fs = "c_only_coupled", rc_fs = "rc_coupled" }
+solver = { c_fs = "-use_field_solver high_accuracy -field_solver_type deterministic", rc_fs = "-use_field_solver high_accuracy -field_solver_type deterministic" }
+# the gate over the channel belongs to the transistor model. The edge of the gate to source and drain is extracted: with pre_layout = 0 IHP's model leaves it out
+options = "-blocking qrcgate:-0.001,GatPoly,Activ_p,fox"
+ground = "sub!"              # net that takes the capacitance to the substrate
+
+[pex.block]                  # device layer = the conductors with no capacitance between them there: the MIM plate lies between the two, its model has the capacitance
+cmim_top = "0.001,Metal5,TopMetal1"
+rfmim_top = "0.001,Metal5,TopMetal1"
+
+[pex.magic]                  # the comparison: Magic with the extraction rules IHP ships
+rc = "ihp-sg13g2/libs.tech/magic/ihp-sg13g2.magicrc"
+
+[pex.layers]                 # conductor of the stack = layers of the LVS deck that carry its nets
+GatPoly = ["poly_con", "rsil_ports", "rppd_ports", "rhigh_ports"]
+Metal1 = ["metal1_con"]
+Metal2 = ["metal2_con"]
+Metal3 = ["metal3_con"]
+Metal4 = ["metal4_con"]
+Metal5 = ["metal5_con"]
+TopMetal1 = ["topmetal1_con"]
+TopMetal2 = ["topmetal2_con"]
+Activ_p = ["nsd_fet", "ntap", "psd_fet", "ptap"]      # Quantus keeps one diffusion layer of a stack, the last one; n and p are equal in IHP's
+fox = ["nwell_drw", "pwell", "pwell_sub"]      # the silicon below the field oxide
+
+[pex.contacts]               # contact of the stack = layer of the LVS deck
+Cont = "cont_poly"
+ContIntActiv_p = "cont_active"
+Via1 = "via1_drw"
+Via2 = "via2_drw"
+Via3 = "via3_drw"
+Via4 = "via4_drw"
+TopVia1 = "topvia1_n_cap"
+TopVia2 = "topvia2_drw"
+
+[pex.split]                  # IHP's deck has one contact layer, the stack two resistances: on poly and on active
+layer = "cont_drw"
+over = "activ"
+poly = "cont_poly"
+active = "cont_active"
+poly_conductor = "poly_con"
+
+[pex.test]                   # structures of known resistance and capacitance; lengths in um
+types = ["r", "c", "cg", "rc"]
+length = 400                 # and half of it
+narrow = 50
+wide = 100
+gap = 100                    # between structures
+links = 10                   # contacts in a chain
+step = 5                     # between two contacts of a chain
+strip = 2                    # width of its strips
+mim = 30                     # side of a MIM capacitor
+plate = 0.15                 # allowed part of the capacitance between its two metals that the extraction adds to the device (its edges)
+resistance = 0.01            # allowed relative difference from the sheet and contact resistance of the stack
+capacitance = 0.01           # and from the capacitance per area between two layers of the stack

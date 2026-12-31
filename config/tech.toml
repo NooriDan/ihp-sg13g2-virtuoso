@@ -1,0 +1,119 @@
+# The Virtuoso technology file. Layer numbers, colours and rule values are not here: they are read from IHP's layer file and technology data;
+# a name such as M1_a is a key of that data.
+[units]
+layout = ["micron", 1000]
+schematic = ["inch", 160]
+
+[layers]
+# conductors from bottom to top; cuts[i] joins conductors[i] and conductors[i+1]
+conductors = ["Metal1", "Metal2", "Metal3", "Metal4", "Metal5", "TopMetal1", "TopMetal2"]
+cuts = ["Via1", "Via2", "Via3", "Via4", "TopVia1", "TopVia2"]
+device = [["Activ", "diff"], ["NWell", "nwell"], ["GatPoly", "poly"], ["Cont", "cut"]]      # layer, function
+gate = "GatPoly"
+# purposes Virtuoso defines itself, and layers of IHP's that are also Virtuoso's: number
+system_purposes = ["annotation", "blockage", "boundary", "drawing", "error", "fill", "grid", "info", "label", "net", "pin", "slot", "track", "warning"]
+system_layers = { prBoundary = 235 }
+
+# minimum width and spacing
+[rules]
+Activ = ["Act_a", "Act_b"]
+GatPoly = ["Gat_a", "Gat_b"]
+Cont = ["Cnt_a", "Cnt_b"]
+Metal1 = ["M1_a", "M1_b"]
+Via1 = ["V1_a", "V1_b"]
+Metal2 = ["Mn_a", "Mn_b"]
+Metal3 = ["Mn_a", "Mn_b"]
+Metal4 = ["Mn_a", "Mn_b"]
+Metal5 = ["Mn_a", "Mn_b"]
+Via2 = ["Vn_a", "Vn_b"]
+Via3 = ["Vn_a", "Vn_b"]
+Via4 = ["Vn_a", "Vn_b"]
+TopVia1 = ["TV1_a", "TV1_b"]
+TopMetal1 = ["TM1_a", "TM1_b"]
+TopVia2 = ["TV2_a", "TV2_b"]
+TopMetal2 = ["TM2_a", "TM2_b"]
+
+# via definitions: layers from bottom to top, [size, spacing], [enclosure in x, in y] below and above
+[[via]]
+name = "M1_ACT"
+layers = ["Activ", "Cont", "Metal1"]
+cut = ["Cnt_a", "Cnt_b"]
+below = ["Cnt_c", "Cnt_c"]
+above = ["M1_c1", "M1_c1"]
+[[via]]
+name = "M1_POLY"
+layers = ["GatPoly", "Cont", "Metal1"]
+cut = ["Cnt_a", "Cnt_b"]
+below = ["Cnt_d", "Cnt_d"]
+above = ["M1_c1", "M1_c1"]
+[[via]]
+name = "M2_M1"
+layers = ["Metal1", "Via1", "Metal2"]
+cut = ["V1_a", "V1_b"]
+below = ["V1_c1", "V1_c1"]
+above = ["Mn_c1", "Mn_c1"]
+[[via]]
+name = "M3_M2"
+layers = ["Metal2", "Via2", "Metal3"]
+cut = ["Vn_a", "Vn_b"]
+below = ["Vn_c1", "Vn_c1"]
+above = ["Mn_c1", "Mn_c1"]
+[[via]]
+name = "M4_M3"
+layers = ["Metal3", "Via3", "Metal4"]
+cut = ["Vn_a", "Vn_b"]
+below = ["Vn_c1", "Vn_c1"]
+above = ["Mn_c1", "Mn_c1"]
+[[via]]
+name = "M5_M4"
+layers = ["Metal4", "Via4", "Metal5"]
+cut = ["Vn_a", "Vn_b"]
+below = ["Vn_c1", "Vn_c1"]
+above = ["Mn_c1", "Mn_c1"]
+[[via]]
+name = "TM1_M5"
+layers = ["Metal5", "TopVia1", "TopMetal1"]
+cut = ["TV1_a", "TV1_b"]
+below = ["TV1_c", "TV1_c"]
+above = ["TV1_d", "TV1_d"]
+[[via]]
+name = "TM2_TM1"
+layers = ["TopMetal1", "TopVia2", "TopMetal2"]
+cut = ["TV2_a", "TV2_b"]
+below = ["TV2_c", "TV2_c"]
+above = ["TV2_d", "TV2_d"]
+
+# colours of Virtuoso's own layers: red, green, blue
+[colours]
+tan = [255, 230, 191]
+green = [0, 204, 102]
+yellow = [255, 255, 0]
+red = [255, 0, 0]
+gold = [255, 204, 0]
+cyan = [0, 255, 255]
+orange = [255, 128, 0]
+pink = [255, 0, 255]
+lime = [0, 255, 0]
+white = [255, 255, 255]
+silver = [217, 230, 255]
+slate = [120, 120, 140]
+bg = [0, 0, 0]
+
+[system_display]
+# layer, purpose, colour
+list = [
+  ["border", "drawing", "tan"], ["device", "drawing", "green"], ["device", "drawing1", "yellow"], ["device", "drawing2", "tan"],
+  ["device", "label", "green"], ["device", "annotate", "yellow"], ["instance", "drawing", "red"], ["instance", "label", "gold"],
+  ["wire", "drawing", "cyan"], ["wire", "label", "cyan"], ["wire", "flight", "red"], ["pin", "drawing", "red"],
+  ["pin", "label", "red"], ["pin", "annotate", "red"], ["annotate", "drawing", "orange"], ["annotate", "drawing1", "pink"],
+  ["annotate", "drawing2", "lime"], ["annotate", "drawing3", "cyan"], ["annotate", "drawing4", "yellow"], ["annotate", "drawing5", "white"],
+  ["annotate", "drawing6", "silver"], ["annotate", "drawing7", "red"], ["annotate", "drawing8", "tan"], ["annotate", "drawing9", "green"],
+  ["text", "drawing", "white"], ["text", "drawing1", "white"], ["text", "drawing2", "white"], ["background", "drawing", "bg"],
+  ["grid", "drawing", "slate"], ["grid", "drawing1", "white"], ["axis", "drawing", "slate"], ["hilite", "drawing", "white"],
+  ["select", "drawing", "tan"], ["marker", "warning", "yellow"], ["marker", "error", "white"], ["marker", "annotate", "orange"],
+  ["snap", "drawing", "yellow"], ["stretch", "drawing", "yellow"], ["y0", "drawing", "gold"], ["y1", "drawing", "cyan"],
+  ["y2", "drawing", "orange"], ["y3", "drawing", "red"], ["y4", "drawing", "green"], ["y5", "drawing", "pink"],
+  ["y6", "drawing", "lime"], ["y7", "drawing", "silver"], ["y8", "drawing", "tan"], ["y9", "drawing", "white"],
+  ["Unrouted", "drawing", "yellow"], ["Row", "drawing", "cyan"], ["Group", "drawing", "green"], ["prBoundary", "label", "pink"],
+  ["align", "drawing", "tan"], ["designFlow", "drawing", "green"], ["changedLayer", "tool0", "red"], ["changedLayer", "tool1", "yellow"],
+]

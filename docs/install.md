@@ -1,0 +1,134 @@
+# Install
+
+Build the Virtuoso library `SG13G2` from the IHP Open process design kit (PDK) and install it on your machine.
+
+## Before you begin
+
+You need Linux and these programs. The last column says which targets need them.
+
+| program | requirement | needed for |
+|---|---|---|
+| Virtuoso, Spectre, tcsh | see [Tool versions](#tool-versions) | everything |
+| Git, GNU make | | everything |
+| Python | 3.12 or newer; Pillow for `make menu` | everything |
+| KLayout | 0.30, built with Ruby and with Python 3.11 or newer | everything |
+| ngspice | 45 | `make test`, `make sim`, `make stat`, `make example-check`, `make ota` |
+| OpenVAF reloaded (`openvaf-r`) | a current build; it needs glibc 2.38 | `make test`, `make sim`, `make stat`, `make example-check`, `make ota` |
+| Calibre | see [Tool versions](#tool-versions) | `make calibre`, `make menu`, `make pex`, `make ota` |
+| Quantus | see [Tool versions](#tool-versions) | `make pex`, `make ota` |
+| Magic | built with Tcl, 8.3.617 or newer | `make ota` |
+| python-xlib; Xvfb, xauth and mcookie | the last three only when `TEST_DISPLAY` is empty | `make menu` |
+
+- **KLayout:** IHP's rule decks need Ruby and its layout cells need Python. Some Linux packages lack one of the two.
+- **OpenVAF:** the original OpenVAF 23.5.0 gives wrong results for some of the models. Use OpenVAF reloaded. On a system
+  with an older glibc, start it with a newer loader.
+
+### Tool versions
+
+The port was tested with these two sets.
+
+| | set 1 | set 2 |
+|---|---|---|
+| Virtuoso | ICADVM20.1 | IC23.1 |
+| Spectre | 23.1 | 23.1 |
+| Calibre | 2024.4 | 2024.1 |
+| Quantus | 23.11 | 21.20 |
+| KLayout | 0.30.0 | 0.30.5 |
+
+## Build and install
+
+1. Tell the scripts where your tools are.
+
+   ```sh
+   cp config/site.example.mk config/site.mk
+   ```
+
+   Edit `config/site.mk`. Every setting has a comment. `CADENCE_ENV` names a csh file that puts Virtuoso and Spectre on
+   the path. Raise `SPECTRE_JOBS` if the machine has cores to spare; every run takes licenses.
+
+2. Get the IHP Open PDK at the tested commit, which is set in `config/kit.toml`.
+
+   ```sh
+   make fetch
+   ```
+
+3. Build the library in `work/run/build`, and compile the Verilog-A models into it.
+
+   ```sh
+   make lib ahdl
+   ```
+
+4. Compare the result with IHP's kit: layouts, layout versus schematic (LVS), netlists and models.
+
+   ```sh
+   make test
+   ```
+
+   Every test target prints `PASS` or `FAIL` lines and exits with an error when a check fails.
+
+5. Close every Virtuoso session that has the library open, and copy it to `work/release/SG13G2`.
+
+   ```sh
+   make install
+   ```
+
+6. Make a folder to start Virtuoso in. It gets a `cds.lib`, a `.cdsinit`, an environment file and an empty design
+   library.
+
+   ```sh
+   make project
+   ```
+
+7. Start Virtuoso.
+
+   ```sh
+   cd work/project && tcsh -c 'source kit.sg13g2.csh; virtuoso &'
+   ```
+
+   The Library Manager shows `SG13G2` and your design library. [Use the library](use.md) goes on from here.
+
+`make help` lists all targets, and [Verification](verification.md#run-the-tests) says what each test compares.
+
+## Add the library to a project you already have
+
+1. Add this line to your `cds.lib`:
+
+   ```text
+   DEFINE SG13G2 /path/to/SG13G2
+   ```
+
+2. Load `SG13G2/display.drf`: merge it into yours, or call `drLoadDrf("/path/to/SG13G2/display.drf")`.
+3. Attach your design library to the technology library `SG13G2`.
+4. To have the menu in the main window from the start, add this line to your `.cdsinit`. Without it the menu appears when
+   you first open something of the library.
+
+   ```lisp
+   when(ddGetObj("SG13G2") techGetTechFile(ddGetObj("SG13G2")))
+   ```
+
+5. For the Calibre menu, set `CALIBRE_HOME` or `MGC_HOME` before you start Virtuoso.
+6. Point Spectre at the compiled models; otherwise the first simulation compiles them, which takes about a minute.
+
+   ```csh
+   setenv SPECTRE_DEFAULTS "-ahdlshipdbdir=/path/to/SG13G2/models/ahdl"
+   ```
+
+   They are ready for the Spectre version that built them, on Linux. Another version compiles them again.
+
+The parameterised cells load by themselves, also in `strmout` and `si`.
+
+## Keep the library under version control
+
+This source tree fits in Git. The built library holds large binary files that cannot be merged. A system that locks
+files on checkout suits them, for example Perforce. There, give `models/ahdl` the file type modifier `+m`, which keeps
+the file times. When they change, Spectre compiles the Verilog-A again.
+
+## Common problems
+
+| what you see | cause | what to do |
+|---|---|---|
+| `missing: ... (make lib)` | an earlier step has not run | run the target named in the brackets |
+| `make project` says `... exists; left alone` | the project folder is there already | use it, or move it away |
+| Spectre compiles Verilog-A at every first run | `SPECTRE_DEFAULTS` is not set, or the file times changed | set it as above; copy with `cp -p` |
+| Spectre stops at `sg13g2_inductor` | the kit has no inductor model | [supply your own](use.md#simulate) |
+| no *Calibre* menu | `CALIBRE_HOME` and `MGC_HOME` are not set | set one before you start Virtuoso |

@@ -1,0 +1,83 @@
+# make netlist: devices whose netlist line is compared with an instance written by hand (test/spectre.py). Besides every test case of
+# layout_cases.toml, these carry multipliers, design variables and values from the level above.
+[variables]
+wvar = "1.5u"
+mvar = "2"
+lvar = "7u"
+
+# set: as typed in the schematic; is: the value it must have in the netlist, where that is not the text itself
+[[case]]
+name = "mos_var"
+cell = "sg13_lv_nmos"
+set = { w = "wvar*2", l = "0.13u", ng = "2", m = "mvar" }
+is = { w = "3u", m = "2" }
+[[case]]
+name = "mos_m3"
+cell = "sg13_hv_pmos"
+set = { w = "2u", l = "0.45u", ng = "2", m = "3" }
+[[case]]
+name = "npn_m2"
+cell = "npn13G2"
+set = { m = "2" }
+[[case]]
+name = "npnl_m2"
+cell = "npn13G2l"
+set = { m = "2" }
+[[case]]
+name = "pnp_var"
+cell = "pnpMPA"
+set = { w = "wvar+1u", l = "2u", m = "2" }
+is = { w = "2.5u" }
+[[case]]
+name = "rsil_m2"
+cell = "rsil"
+set = { w = "1u", l = "lvar", m = "2" }
+is = { l = "7u" }
+[[case]]
+name = "cmim_m3"
+cell = "cap_cmim"
+set = { w = "wvar*4", l = "5u", m = "3" }
+is = { w = "6u" }
+[[case]]
+name = "schottky_m2"
+cell = "schottky_nbl1"
+set = { m = "2" }
+[[case]]
+name = "moscap_m2"
+cell = "moscap_p"
+set = { m = "2" }
+[[case]]
+name = "esd_m2"
+cell = "diodevss_2kv"
+set = { m = "2" }
+[[case]]
+name = "clamp_m2"
+cell = "nmoscl_2"
+set = { m = "2" }
+[[case]]
+name = "cpara"
+cell = "cap_cpara"
+set = { C = "33f" }
+[[case]]
+name = "ring"
+cell = "ptap1_ring"
+set = { w = "wvar*5", l = "4u", rw = "0.5u" }
+is = { w = "7.5u" }
+
+[child]                      # a transistor one level down, whose width is pPar("wn")
+cell = "sg13_lv_nmos"
+wn = "3u"
+l = "0.13u"
+
+[compare]
+frequency = 1e8
+limit = 1e-6                 # relative, of every terminal current
+without_model = ["sg13g2_inductor", "sg13g2_inductor3", "bondpad"]     # IHP has no simulation model of these: left out, and counted
+
+[bias]                       # V, at the terminal of this name
+default = { D = 0.9, G = 0.8, S = 0, B = -0.1, PLUS = 0.3, MINUS = 0.05, BN = -0.05, C = 1.1, E = 0, T = 5, TIE = 0.02, SUB = -0.03, WELL = 0.1, ISOSUB = 0.1, NWELL = 0.6, G1 = 0.5, W = 0.1, G2 = 0.45, NW = 0.2, VDD = 0.75, VSS = 0, PAD = 0.4 }
+[bias.names_with]            # other values for the cells whose name holds ...
+npn = { B = 0.85, S = -0.1 }
+pmos = { D = -0.9, G = -0.8, B = 0.1 }
+pnp = { C = -1, B = -0.75 }
+antenna = { PLUS = 0.6 }

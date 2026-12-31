@@ -1,0 +1,53 @@
+# The second example: a five-transistor amplifier (OTA) with its bias transistor, drawn as schematic and layout from this table, then checked with DRC and LVS,
+# extracted, and simulated before and after layout.
+[cell]
+library = "ihp_examples_ota"
+name = "ota5t"
+supply = "vdd"
+ground = "vss"
+pins = [["inp", "input"], ["inn", "input"], ["out", "output"], ["ibias", "inputOutput"], ["vdd", "inputOutput"], ["vss", "inputOutput"]]
+
+# rows of the layout from the bottom up. Each device: name, cell, w, l, ng, nets of D G S. bulk: net of the body, tied by the row of contacts named in tap
+[[rows]]
+bulk = "vss"
+tap = "below"
+devices = [["M6", "sg13_lv_nmos", "8u", "1u", "2", "ibias", "ibias", "vss"], ["M5", "sg13_lv_nmos", "8u", "1u", "2", "tail", "ibias", "vss"]]
+[[rows]]
+bulk = "vss"
+tap = "none"
+devices = [["M1", "sg13_lv_nmos", "8u", "0.5u", "2", "d1", "inp", "tail"], ["M2", "sg13_lv_nmos", "8u", "0.5u", "2", "out", "inn", "tail"]]
+[[rows]]
+bulk = "vdd"
+tap = "above"
+devices = [["M3", "sg13_lv_pmos", "8u", "0.5u", "2", "d1", "d1", "vdd"], ["M4", "sg13_lv_pmos", "8u", "0.5u", "2", "out", "d1", "vdd"]]
+
+[drawing]                    # um: wire width, distance of the tracks, space between devices and rows, rows of contacts
+wire = 0.3
+pitch = 0.6
+device_gap = 2.0
+row_gap = 3.0
+gate_track = 0.42            # first gate wire below the transistor
+poly_bar = [0.15, 0.62]      # poly that joins the gates, below the transistor
+contact = 0.16
+contact_pitch = 0.4
+via = 0.19
+tap_width = 0.6
+well_margin = 0.6
+implant_margin = 0.1
+
+[extraction]
+corner = "typ"               # of the layer stack
+types = ["r", "c_fs", "rc_fs", "rc"]     # keys of [pex.types] in calibre.toml
+wires = "c_fs"               # this one is compared with Magic: all capacitance between nets that no gate edge joins (Magic leaves gate edges out)
+magic = 0.15                 # allowed difference of that sum
+
+[bench]                      # simulation before and after layout
+vdd = 1.2
+vcm = 0.7
+ibias = "20u"
+cload = "100f"
+step = 0.1                   # V, in unity gain
+corners = [["tt", 27], ["ss", 125], ["ff", -40]]
+stop = "100n"
+corner_file = "cornerMOSlv.lib"      # ngspice
+tolerance = 5e-3             # Spectre against ngspice before layout, every quantity

@@ -1,0 +1,21 @@
+IHP SG13G2 for Cadence Virtuoso
+
+The files of this repository are under the MIT License, except the two below, which follow other people's code. The
+license text is LICENSE in the repository and LICENSES/MIT.txt in the built library.
+
+  runtime/viastack.ils    Apache-2.0      after via_stack_code.py and sg13_tech_info.py of the IHP Open PDK
+                                          Copyright 2023-2024 IHP PDK Authors; rewritten in SKILL++
+  gen/sg13g2_diode.va     BSD-3-Clause    after the diode model of ngspice (https://ngspice.sourceforge.io)
+                                          Copyright 1985-2018 Regents of the University of California and others; rewritten in Verilog-A
+
+The texts of these licenses are in LICENSES/.
+
+The library that `make` generates is not in this repository. It is a changed version of files of the IHP Open PDK
+(https://github.com/IHP-GmbH/IHP-Open-PDK, Copyright IHP PDK Authors, Apache License 2.0) and contains the files above.
+The model sources in its folder models/va keep the licenses stated in them (PSP, mosvar, r3_cmc, Accellera's headers).
+`config/calibre.toml` and `config/kit.toml` quote single lines of IHP's rule decks, which are under the Apache License 2.0.
+Whoever passes the generated library on has to follow all of these licenses.
+
+This is not a product of IHP, and IHP has not checked it. Virtuoso, Spectre and Quantus are products of Cadence Design
+Systems, Calibre is a product of Siemens. Nothing of theirs is included, and nothing from
+IHP's commercial kit or from the kit of another foundry.

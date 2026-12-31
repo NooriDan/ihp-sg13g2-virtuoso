@@ -1,0 +1,234 @@
+# Simulation cases: ngspice with IHP's files against Spectre with the converted ones (sim/compare.py).
+# Every terminal has its own source, which goes from at0 to at1: swept (DC), held at at1 (OP, AC) and as a sine in time (transient).
+
+# the largest relative difference that counts as a match
+[tolerance]
+op = 1e-4
+dc = 1e-4
+ac = 1e-3
+tran = 5e-3
+
+[run]
+tnom = 27
+# a transient that changes by more than this when ngspice halves its own step proves nothing and is reported as not verified
+ngspice_unstable = 2.5e-3
+osdi = ["psp103", "psp103_nqs", "r3_cmc", "mosvar", "cap_cmomi", "cap_cmomf"]
+
+# model file and section prefix of the devices whose names begin with ...
+[[family]]
+file = "cornerMOSlv.lib"
+section = "mos"
+devices = ["sg13_lv", "nmoscl"]
+
+[[family]]
+file = "cornerMOShv.lib"
+section = "mos"
+devices = ["sg13_hv"]
+
+[[family]]
+file = "cornerHBT.lib"
+section = "hbt"
+devices = ["npn", "pnp"]
+
+[[family]]
+file = "cornerRES.lib"
+section = "res"
+devices = ["r", "R", "ptap", "ntap"]
+
+[[family]]
+file = "cornerCAP.lib"
+section = "cap"
+devices = ["cap_", "cpar"]
+
+[[family]]
+file = "cornerDIO.lib"
+section = "dio"
+devices = ["d", "iso", "scho"]
+
+[[family]]
+file = "cornerMOSCAP.lib"
+section = "moscap"
+devices = ["sg13_moscap"]
+
+# corner runs: tag, temperature (degC) and the section of each family that is not typical
+[typical]
+mos = "tt"
+hbt = "typ"
+res = "typ"
+cap = "typ"
+dio = "tt"
+moscap = "tt"
+
+[[corner]]
+tag = "tt_27"
+temperature = 27
+sections = {}
+
+[[corner]]
+tag = "tt_m40"
+temperature = -40
+sections = {}
+
+[[corner]]
+tag = "tt_125"
+temperature = 125
+sections = {}
+
+[[corner]]
+tag = "ss_125"
+temperature = 125
+sections = { mos = "ss", hbt = "wcs", res = "wcs", cap = "wcs", dio = "ss" }
+
+[[corner]]
+tag = "ff_m40"
+temperature = -40
+sections = { mos = "ff", hbt = "bcs", res = "bcs", cap = "bcs", dio = "ff" }
+
+[[corner]]
+tag = "sf_27"
+temperature = 27
+sections = { mos = "sf" }
+
+[[corner]]
+tag = "fs_27"
+temperature = 27
+sections = { mos = "fs" }
+
+[cases]
+list = [
+  { device = "sg13_lv_nmos", params = "w=2u l=0.13u ng=1 m=1", at0 = [0, 0, 0, 0], at1 = [1.2, 1.2, 0, 0] },
+  { device = "sg13_lv_nmos", params = "w=2u l=0.13u ng=1 m=1", at0 = [1.2, 0, 0, 0], at1 = [1.2, 1.2, 0, 0] },
+  { device = "sg13_lv_nmos", params = "w=10u l=0.13u ng=4 m=2", at0 = [0, 0.6, 0, 0], at1 = [1.2, 0.6, 0, 0] },
+  { device = "sg13_lv_nmos", params = "w=5u l=1u ng=3 m=1", at0 = [0.05, 0, 0, -0.6], at1 = [0.05, 1.2, 0, -0.6] },
+  { device = "sg13_lv_nmos", params = "w=0.5u l=5u ng=1 m=1", at0 = [0, 0, 0, 0], at1 = [1.2, 0.96, 0.1, 0] },
+  { device = "sg13_lv_nmos", params = "w=2u l=0.72u ng=2 m=1 rfmode=1", at0 = [0, 0, 0, 0], at1 = [1.2, 0.84, 0, 0] },
+  { device = "sg13_lv_nmos", params = "w=2u l=0.13u ng=1 m=1", at0 = [0, 0, 0, 0], at1 = [-0.6, 0, 0, 0] },
+  { device = "sg13_lv_pmos", params = "w=2u l=0.13u ng=1 m=1", at0 = [0, 0, 0, 0], at1 = [-1.2, -1.2, 0, 0] },
+  { device = "sg13_lv_pmos", params = "w=2u l=0.13u ng=1 m=1", at0 = [-1.2, 0, 0, 0], at1 = [-1.2, -1.2, 0, 0] },
+  { device = "sg13_lv_pmos", params = "w=10u l=0.13u ng=4 m=2", at0 = [0, -0.6, 0, 0], at1 = [-1.2, -0.6, 0, 0] },
+  { device = "sg13_lv_pmos", params = "w=5u l=1u ng=3 m=1", at0 = [-0.05, 0, 0, 0.6], at1 = [-0.05, -1.2, 0, 0.6] },
+  { device = "sg13_lv_pmos", params = "w=0.5u l=5u ng=1 m=1", at0 = [0, 0, 0, 0], at1 = [-1.2, -0.96, -0.1, 0] },
+  { device = "sg13_lv_pmos", params = "w=2u l=0.72u ng=2 m=1 rfmode=1", at0 = [0, 0, 0, 0], at1 = [-1.2, -0.84, 0, 0] },
+  { device = "sg13_lv_pmos", params = "w=2u l=0.13u ng=1 m=1", at0 = [0, 0, 0, 0], at1 = [0.6, 0, 0, 0] },
+  { device = "sg13_hv_nmos", params = "w=2u l=0.45u ng=1 m=1", at0 = [0, 0, 0, 0], at1 = [3.3, 3.3, 0, 0] },
+  { device = "sg13_hv_nmos", params = "w=2u l=0.45u ng=1 m=1", at0 = [3.3, 0, 0, 0], at1 = [3.3, 3.3, 0, 0] },
+  { device = "sg13_hv_nmos", params = "w=10u l=0.45u ng=4 m=2", at0 = [0, 1.65, 0, 0], at1 = [3.3, 1.65, 0, 0] },
+  { device = "sg13_hv_nmos", params = "w=5u l=1u ng=3 m=1", at0 = [0.05, 0, 0, -1.65], at1 = [0.05, 3.3, 0, -1.65] },
+  { device = "sg13_hv_nmos", params = "w=0.5u l=5u ng=1 m=1", at0 = [0, 0, 0, 0], at1 = [3.3, 2.64, 0.1, 0] },
+  { device = "sg13_hv_nmos", params = "w=2u l=0.72u ng=2 m=1 rfmode=1", at0 = [0, 0, 0, 0], at1 = [3.3, 2.3099999999999996, 0, 0] },
+  { device = "sg13_hv_nmos", params = "w=2u l=0.45u ng=1 m=1", at0 = [0, 0, 0, 0], at1 = [-0.6, 0, 0, 0] },
+  { device = "sg13_hv_pmos", params = "w=2u l=0.45u ng=1 m=1", at0 = [0, 0, 0, 0], at1 = [-3.3, -3.3, 0, 0] },
+  { device = "sg13_hv_pmos", params = "w=2u l=0.45u ng=1 m=1", at0 = [-3.3, 0, 0, 0], at1 = [-3.3, -3.3, 0, 0] },
+  { device = "sg13_hv_pmos", params = "w=10u l=0.45u ng=4 m=2", at0 = [0, -1.65, 0, 0], at1 = [-3.3, -1.65, 0, 0] },
+  { device = "sg13_hv_pmos", params = "w=5u l=1u ng=3 m=1", at0 = [-0.05, 0, 0, 1.65], at1 = [-0.05, -3.3, 0, 1.65] },
+  { device = "sg13_hv_pmos", params = "w=0.5u l=5u ng=1 m=1", at0 = [0, 0, 0, 0], at1 = [-3.3, -2.64, -0.1, 0] },
+  { device = "sg13_hv_pmos", params = "w=2u l=0.72u ng=2 m=1 rfmode=1", at0 = [0, 0, 0, 0], at1 = [-3.3, -2.3099999999999996, 0, 0] },
+  { device = "sg13_hv_pmos", params = "w=2u l=0.45u ng=1 m=1", at0 = [0, 0, 0, 0], at1 = [0.6, 0, 0, 0] },
+  # HBT with self-heating off: everything, at every temperature; with it on only what ngspice 45 gets right: no AC, 27 degC only
+  { device = "npn13G2", params = "nx=1 selft=0", at0 = [1.2, 0.6, 0, 0], at1 = [1.2, 0.9, 0, 0] },
+  { device = "npn13G2", params = "nx=4 selft=0", at0 = [0, 0.85, 0, 0], at1 = [1.2, 0.85, 0, 0] },
+  { device = "npn13G2", params = "nx=1 selft=0", at0 = [0, 0, 0, 0], at1 = [2.4, 0.8, 0, 0] },
+  { device = "npn13G2", params = "nx=1", at0 = [1.2, 0.6, 0, 0], at1 = [1.2, 0.9, 0, 0] },
+  { device = "npn13G2", params = "nx=4", at0 = [0, 0.85, 0, 0], at1 = [1.2, 0.85, 0, 0] },
+  { device = "npn13G2", params = "nx=1", at0 = [0, 0, 0, 0], at1 = [2.4, 0.8, 0, 0] },
+  { device = "npn13G2", params = "nx=2 selft=0", at0 = [1.2, 0.6, 0, 0], at1 = [1.2, 0.9, 0, 0] },
+  { device = "npn13G2", params = "nx=4 selft=0", at0 = [1.2, 0.6, 0, 0], at1 = [1.2, 0.9, 0, 0] },
+  { device = "npn13G2", params = "nx=2 selft=0", at0 = [0, 0, 0, 0], at1 = [0, 0.8, 0, 0] },
+  { device = "npn13G2", params = "nx=1 selft=0", at0 = [0, 0, 0, 0], at1 = [-0.7, 0, 0, 0] },
+  { device = "npn13G2", params = "nx=1 selft=0", at0 = [0, 0, 0, 0], at1 = [0, 0, 0, 0.7] },
+  { device = "npn13G2l", params = "nx=1 le=1u selft=0", at0 = [1.2, 0.6, 0, 0], at1 = [1.2, 0.9, 0, 0] },
+  { device = "npn13G2l", params = "nx=4 le=1u selft=0", at0 = [0, 0.85, 0, 0], at1 = [1.2, 0.85, 0, 0] },
+  { device = "npn13G2l", params = "nx=1 le=1u selft=0", at0 = [0, 0, 0, 0], at1 = [2.4, 0.8, 0, 0] },
+  { device = "npn13G2l", params = "nx=1 le=1u", at0 = [1.2, 0.6, 0, 0], at1 = [1.2, 0.9, 0, 0] },
+  { device = "npn13G2l", params = "nx=4 le=1u", at0 = [0, 0.85, 0, 0], at1 = [1.2, 0.85, 0, 0] },
+  { device = "npn13G2l", params = "nx=1 le=1u", at0 = [0, 0, 0, 0], at1 = [2.4, 0.8, 0, 0] },
+  { device = "npn13G2l", params = "nx=2 le=1u selft=0", at0 = [1.2, 0.6, 0, 0], at1 = [1.2, 0.9, 0, 0] },
+  { device = "npn13G2l", params = "nx=4 le=1u selft=0", at0 = [1.2, 0.6, 0, 0], at1 = [1.2, 0.9, 0, 0] },
+  { device = "npn13G2l", params = "nx=2 le=1u selft=0", at0 = [0, 0, 0, 0], at1 = [0, 0.8, 0, 0] },
+  { device = "npn13G2l", params = "nx=1 le=1u selft=0", at0 = [0, 0, 0, 0], at1 = [-0.7, 0, 0, 0] },
+  { device = "npn13G2l", params = "nx=1 le=1u selft=0", at0 = [0, 0, 0, 0], at1 = [0, 0, 0, 0.7] },
+  { device = "npn13G2v", params = "nx=1 le=1u selft=0", at0 = [2.0, 0.6, 0, 0], at1 = [2.0, 0.9, 0, 0] },
+  { device = "npn13G2v", params = "nx=4 le=1u selft=0", at0 = [0, 0.85, 0, 0], at1 = [2.0, 0.85, 0, 0] },
+  { device = "npn13G2v", params = "nx=1 le=1u selft=0", at0 = [0, 0, 0, 0], at1 = [4.0, 0.8, 0, 0] },
+  { device = "npn13G2v", params = "nx=1 le=1u", at0 = [2.0, 0.6, 0, 0], at1 = [2.0, 0.9, 0, 0] },
+  { device = "npn13G2v", params = "nx=4 le=1u", at0 = [0, 0.85, 0, 0], at1 = [2.0, 0.85, 0, 0] },
+  { device = "npn13G2v", params = "nx=1 le=1u", at0 = [0, 0, 0, 0], at1 = [4.0, 0.8, 0, 0] },
+  { device = "npn13G2v", params = "nx=2 le=1u selft=0", at0 = [2.0, 0.6, 0, 0], at1 = [2.0, 0.9, 0, 0] },
+  { device = "npn13G2v", params = "nx=4 le=1u selft=0", at0 = [2.0, 0.6, 0, 0], at1 = [2.0, 0.9, 0, 0] },
+  { device = "npn13G2v", params = "nx=2 le=1u selft=0", at0 = [0, 0, 0, 0], at1 = [0, 0.8, 0, 0] },
+  { device = "npn13G2v", params = "nx=1 le=1u selft=0", at0 = [0, 0, 0, 0], at1 = [-0.7, 0, 0, 0] },
+  { device = "npn13G2v", params = "nx=1 le=1u selft=0", at0 = [0, 0, 0, 0], at1 = [0, 0, 0, 0.7] },
+  { device = "npn13G2_5t", params = "nx=1", at0 = [1.2, 0.6, 0, 0, 0], at1 = [1.2, 0.9, 0, 0, 0] },
+  # in reverse only at area 1: ngspice multiplies the reverse saturation current by the area twice
+  { device = "pnpMPA", params = "a=1p p=4u", at0 = [-1, 0, 0], at1 = [-1, -0.8, 0] },
+  { device = "pnpMPA", params = "a=1p p=4u", at0 = [0, -0.75, 0], at1 = [-2, -0.75, 0] },
+  { device = "pnpMPA", params = "a=1p p=4u", at0 = [0, 0, 0], at1 = [0, -0.7, -0.7] },
+  { device = "rsil", params = "w=0.5u l=5u m=1", at0 = [0, 0, 0], at1 = [1, 0, 0] },
+  { device = "rsil", params = "w=2u l=10u m=2", at0 = [0, 0, 0], at1 = [2, 0, -1] },
+  { device = "rppd", params = "w=0.5u l=5u m=1", at0 = [0, 0, 0], at1 = [1, 0, 0] },
+  { device = "rppd", params = "w=2u l=10u m=2 b=2", at0 = [0, 0, 0], at1 = [2, 0, -1] },
+  { device = "rhigh", params = "w=0.5u l=5u m=1", at0 = [0, 0, 0], at1 = [1, 0, 0] },
+  { device = "rhigh", params = "w=2u l=10u m=2 b=2", at0 = [0, 0, 0], at1 = [2, 0, -1] },
+  { device = "Rparasitic", params = "r=100", at0 = [0, 0], at1 = [1, 0] },
+  { device = "cparasitic", params = "c=10f", at0 = [0, 0], at1 = [1, 0] },
+  { device = "cap_cmim", params = "w=7u l=7u", at0 = [0, 0], at1 = [1, 0] },
+  { device = "cap_cmim", params = "w=20u l=10u m=3", at0 = [0, 0], at1 = [1, 0] },
+  { device = "cap_rfcmim", params = "w=10u l=10u wfeed=5u", at0 = [0, 0, 0], at1 = [1, 0, 0] },
+  { device = "cap_cmomi", params = "w=5u l=5u mmin=1 mmax=5 feed=2 subblock=0", at0 = [0, 0], at1 = [1, 0] },
+  { device = "cap_cmomi", params = "w=10u l=8u mmin=2 mmax=4 feed=1 subblock=0 m=2", at0 = [0, 0], at1 = [1, 0] },
+  { device = "cap_cmomf", params = "w=5u l=5u mmin=1 mmax=5 subblock=0", at0 = [0, 0], at1 = [1, 0] },
+  { device = "dantenna", params = "w=0.78u l=0.78u", at0 = [0, 0], at1 = [0.9, 0] },
+  { device = "dantenna", params = "w=5u l=2u", at0 = [0, 0], at1 = [-3, 0] },
+  { device = "dantenna", params = "w=5u l=2u", at0 = [-8, 0], at1 = [-13, 0] },
+  { device = "dpantenna", params = "w=0.78u l=0.78u", at0 = [0, 0], at1 = [0.9, 0] },
+  { device = "dpantenna", params = "w=5u l=2u", at0 = [0, 0], at1 = [-3, 0] },
+  { device = "dpantenna", params = "w=5u l=2u", at0 = [-8, 0], at1 = [-13, 0] },
+  { device = "isolbox", params = "w=5u l=5u", at0 = [0, 0, 0], at1 = [0.8, 0, 0] },
+  { device = "isolbox", params = "w=5u l=8u", at0 = [0, 0, 0], at1 = [0, 3, 0] },
+  { device = "isolbox", params = "w=5u l=8u", at0 = [0, 0, 0], at1 = [0, 0, 0.7] },
+  { device = "isolbox", params = "w=5u l=5u", at0 = [0, 5, 0], at1 = [0, 12, 0] },
+  { device = "diodevdd_2kv", params = "m=1", at0 = [1.2, 0, 0], at1 = [1.2, 2.1, 0] },
+  { device = "diodevdd_2kv", params = "m=2", at0 = [1.2, 1.2, 0], at1 = [1.2, -0.8, 0] },
+  { device = "diodevdd_2kv", params = "m=1", at0 = [0, 0, 0], at1 = [-0.7, 0, 0] },
+  { device = "diodevdd_4kv", params = "m=1", at0 = [1.2, 0, 0], at1 = [1.2, 2.1, 0] },
+  { device = "diodevdd_4kv", params = "m=2", at0 = [1.2, 1.2, 0], at1 = [1.2, -0.8, 0] },
+  { device = "diodevdd_4kv", params = "m=1", at0 = [0, 0, 0], at1 = [-0.7, 0, 0] },
+  { device = "diodevss_2kv", params = "m=1", at0 = [1.2, 0, 0], at1 = [1.2, 2.1, 0] },
+  { device = "diodevss_2kv", params = "m=2", at0 = [1.2, 1.2, 0], at1 = [1.2, -0.8, 0] },
+  { device = "diodevss_2kv", params = "m=1", at0 = [0, 0, 0], at1 = [-0.7, 0, 0] },
+  { device = "diodevss_4kv", params = "m=1", at0 = [1.2, 0, 0], at1 = [1.2, 2.1, 0] },
+  { device = "diodevss_4kv", params = "m=2", at0 = [1.2, 1.2, 0], at1 = [1.2, -0.8, 0] },
+  { device = "diodevss_4kv", params = "m=1", at0 = [0, 0, 0], at1 = [-0.7, 0, 0] },
+  { device = "nmoscl_2", params = "m=1", at0 = [0, 0], at1 = [2, 0] },
+  { device = "nmoscl_4", params = "m=2", at0 = [0, 0], at1 = [-0.6, 0] },
+  { device = "schottky_nbl1", params = "nx=1 ny=1 l=1u w=1u", at0 = [0, 0, 0], at1 = [0.5, 0, 0] },
+  { device = "schottky_nbl1", params = "nx=2 ny=2", at0 = [0, 0, 0], at1 = [0, 2, 0] },
+  { device = "schottky_nbl1", params = "nx=1 ny=1 l=1u w=1u", at0 = [0, 0, 0], at1 = [0, 0, 0.6] },
+  { device = "sg13_hv_svaricap", params = "w=3.74u l=0.3u nx=1", at0 = [-2, 0, -2, 0], at1 = [2, 0, 2, 0] },
+  { device = "sg13_hv_svaricap", params = "w=9.74u l=0.8u nx=4", at0 = [0, 0, 0, 0], at1 = [0.5, 1.5, 0.5, 0] },
+  { device = "sg13_hv_svaricap", params = "w=9.74u l=0.8u nx=4", at0 = [1, 0, 0, 0], at1 = [0, 0, 1, 0] },
+  { device = "sg13_moscap_n", params = "w=5u l=2u m=1", at0 = [-1.2, 0], at1 = [1.2, 0] },
+  { device = "sg13_moscap_p", params = "w=5u l=2u m=2", at0 = [-1.2, 0], at1 = [1.2, 0] },
+  { device = "ptap1", params = "r=262.8", at0 = [0, 0], at1 = [1, 0] },
+  { device = "ntap1", params = "r=262.8", at0 = [0, 0], at1 = [1, 0] },
+]
+
+# results outside the tolerance that are not errors of the port: each was looked into; all are counted and printed
+[[explained]]
+# the conductance of the recombination current lacks a factor 1/vj: 8.904e-7 S, while the slope of its own DC curve and Spectre give 8.8345e-7 S
+analysis = "ac"
+device = "diodevdd"
+at0 = [0, 0, 0]
+at1 = [-0.7, 0, 0]
+reason = "ngspice's AC conductance contradicts its own DC slope; Spectre equals the slope"
+[[explained]]
+analysis = "tran"
+device = "pnpMPA$"
+below = 0.1
+reason = "a difference: ngspice's base resistance follows the capacitive current; with rbm=rb in both they agree to 4e-4 (run at tt_27)"
+[[explained]]
+analysis = "tran"
+device = "npn13G2v$"
+params = "nx=4"
+unstable_runs = 3
+reason = "ngspice diverges on this case in most runs and changes with the step here too"

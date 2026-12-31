@@ -1,0 +1,268 @@
+# Layout test cases: parameter sets of each PyCell, besides its defaults. Every one is drawn by IHP's PyCell in KLayout and by our PCell in
+# Virtuoso, and the two are compared layer by layer; the same cells are used for LVS and netlisting. A value has the type the PyCell declares.
+[layout]
+nmos = [
+  { w = "0.15u", l = "0.13u", ng = "1" },
+  { w = "1u", l = "0.13u", ng = "1" },
+  { w = "2u", l = "0.5u", ng = "2" },
+  { w = "5u", l = "0.13u", ng = "5" },
+  { w = "10u", l = "10u", ng = "1" },
+  { w = "0.2u", l = "0.35u", ng = "1" },
+  { w = "0.29u", l = "0.13u", ng = "1" },
+  { w = "3.333u", l = "0.135u", ng = "3" },
+  { w = "0.345u", l = "0.18u", ng = "1" },
+  { guardRingType = "psub" },
+]
+pmos = [
+  { w = "0.15u", l = "0.13u", ng = "1" },
+  { w = "1u", l = "0.13u", ng = "1" },
+  { w = "2u", l = "0.5u", ng = "2" },
+  { w = "5u", l = "0.13u", ng = "5" },
+  { w = "10u", l = "10u", ng = "1" },
+  { w = "0.2u", l = "0.35u", ng = "1" },
+  { w = "0.29u", l = "0.13u", ng = "1" },
+  { w = "3.333u", l = "0.135u", ng = "3" },
+  { w = "0.345u", l = "0.18u", ng = "1" },
+  { guardRingType = "nwell" },
+]
+nmosHV = [
+  { w = "0.3u", l = "0.45u", ng = "1" },
+  { w = "1u", l = "0.45u", ng = "1" },
+  { w = "2u", l = "0.5u", ng = "2" },
+  { w = "5u", l = "0.45u", ng = "5" },
+  { w = "10u", l = "10u", ng = "1" },
+  { w = "3.333u", l = "0.455u", ng = "3" },
+  { guardRingType = "psub" },
+]
+pmosHV = [
+  { w = "0.3u", l = "0.45u", ng = "1" },
+  { w = "1u", l = "0.45u", ng = "1" },
+  { w = "2u", l = "0.5u", ng = "2" },
+  { w = "5u", l = "0.45u", ng = "5" },
+  { w = "10u", l = "10u", ng = "1" },
+  { w = "3.333u", l = "0.455u", ng = "3" },
+  { guardRingType = "nwell" },
+]
+rfnmos = [
+  { w = "10u", ng = "1" },
+  { w = "10u", ng = "4", l = "0.13u" },
+  { w = "5u", ng = "2", cnt_rows = 2 },
+  { gat_ring = "No" },
+  { guard_ring = "No" },
+  { Met2Cont = "No" },
+  { w = "3.7u", l = "0.35u", ng = "3", cnt_rows = 3 },
+  { rfmode = 0 },
+  { guard_ring = "U", ng = "2" },
+  { guard_ring = "Top+Bottom" },
+]
+rfpmos = [
+  { w = "10u", ng = "1" },
+  { w = "10u", ng = "4", l = "0.13u" },
+  { w = "5u", ng = "2", cnt_rows = 2 },
+  { gat_ring = "No" },
+  { guard_ring = "No" },
+  { Met2Cont = "No" },
+  { w = "3.7u", l = "0.35u", ng = "3", cnt_rows = 3 },
+  { rfmode = 0 },
+  { guard_ring = "U", ng = "2" },
+  { guard_ring = "Top+Bottom" },
+]
+rfnmosHV = [
+  { l = "0.45u", w = "10u", ng = "1" },
+  { l = "0.45u", w = "10u", ng = "4" },
+  { l = "0.45u", w = "5u", ng = "2", cnt_rows = 2 },
+  { l = "0.45u", gat_ring = "No" },
+  { l = "0.45u", guard_ring = "No" },
+  { l = "0.45u", Met2Cont = "No" },
+  { l = "0.45u", w = "3.7u", ng = "3", cnt_rows = 3 },
+  { l = "0.45u", rfmode = 0 },
+  { l = "0.45u", guard_ring = "U", ng = "2" },
+  { l = "0.45u", guard_ring = "Top+Bottom" },
+]
+rfpmosHV = [
+  { l = "0.45u", w = "10u", ng = "1" },
+  { l = "0.45u", w = "10u", ng = "4" },
+  { l = "0.45u", w = "5u", ng = "2", cnt_rows = 2 },
+  { l = "0.45u", gat_ring = "No" },
+  { l = "0.45u", guard_ring = "No" },
+  { l = "0.45u", Met2Cont = "No" },
+  { l = "0.45u", w = "3.7u", ng = "3", cnt_rows = 3 },
+  { l = "0.45u", rfmode = 0 },
+  { l = "0.45u", guard_ring = "U", ng = "2" },
+  { l = "0.45u", guard_ring = "Top+Bottom" },
+]
+cmim = [
+  { w = "1.14u", l = "1.14u" },
+  { w = "20u", l = "5u" },
+  { w = "3.335u", l = "7.77u" },
+  { w = "50u", l = "50u" },
+]
+rfcmim = [
+  { w = "10u", l = "20u" },
+  { w = "7u", l = "7u", wfeed = "5u" },
+  { w = "30u", l = "15.5u" },
+]
+cmomi = [
+  { w = "10u", l = "10u" },
+  { mmin = 2, mmax = 4 },
+  { feed = "same" },
+  { feed = "none" },
+  { subblock = true },
+  { w = "7.3u", l = "20u", mmax = 3 },
+]
+cmomf = [
+  { w = "10u", l = "10u" },
+  { mmin = 2, mmax = 4 },
+  { subblock = 1 },
+  { w = "7.3u", l = "20u", mmax = 3 },
+]
+rsil = [
+  { l = "10u" },
+  { w = "2u", l = "5u" },
+  { w = "10u", l = "1u" },
+  { NumberOfSegments = 3 },
+  { NumberOfSegments = 3, SegmentConnection = "Parallel" },
+]
+rppd = [
+  { l = "10u" },
+  { w = "2u", l = "5u" },
+  { w = "1u", l = "10u", b = "1" },
+  { w = "1u", l = "10u", b = "4" },
+  { w = "0.5u", l = "3.335u", b = "3", ps = "0.5u" },
+  { w = "10u", l = "1u" },
+  { NumberOfSegments = 3 },
+  { NumberOfSegments = 3, SegmentConnection = "Parallel" },
+]
+rhigh = [
+  { l = "10u" },
+  { w = "2u", l = "5u" },
+  { w = "1u", l = "10u", b = "1" },
+  { w = "1u", l = "10u", b = "4" },
+  { w = "0.5u", l = "3.335u", b = "3", ps = "0.5u" },
+  { w = "10u", l = "1u" },
+  { NumberOfSegments = 4 },
+]
+npn13G2 = [
+  { Nx = 2 },
+  { Nx = 5 },
+  { Nx = 10 },
+]
+npn13G2L = [
+  { Nx = 2 },
+  { Nx = 4, le = "2.5u" },
+  { le = "2u" },
+]
+npn13G2V = [
+  { Nx = 2 },
+  { Nx = 4, le = "2.5u" },
+  { le = "5u" },
+]
+pnpMPA = [
+  { w = "2u", l = "5u" },
+  { w = "1u", l = "0.7u" },
+]
+inductor2 = [
+  { nr_r = 2, d = "30u" },
+  { nr_r = 3, w = "5u", s = "3u", d = "60u" },
+  { w = "10u", d = "100u" },
+  { subE = true },
+  { blockqrc = false },
+  { nr_r = 4, d = "80.01u" },
+]
+inductor3 = [
+  { nr_r = 4, d = "40u" },
+  { w = "5u", s = "3u", d = "80u" },
+  { subE = true },
+  { nr_r = 6, d = "100u" },
+]
+dantenna = [
+  { w = "2u", l = "3u" },
+  { addRecLayer = "f" },
+  { w = "0.48u", l = "5u" },
+]
+dpantenna = [
+  { w = "2u", l = "3u" },
+  { addRecLayer = "f" },
+  { w = "0.48u", l = "5u" },
+]
+schottky = [
+  { Nx = 2 },
+  { Nx = 3, Ny = 2 },
+]
+ptap1 = [
+  { w = "3u", l = "1u" },
+  { w = "5.55u", l = "5u" },
+]
+ntap1 = [
+  { w = "3u", l = "1u" },
+  { w = "5.55u", l = "5u" },
+]
+bondpad = [
+  { shape = "square" },
+  { shape = "circle" },
+  { stack = "nil" },
+  { fill = "t" },
+  { topMetal = "TM1" },
+  { FlipChip = "yes" },
+  { addFillerEx = "t" },
+  { shape = "square", fill = "t", bottomMetal = "1" },
+  { diameter = "60u" },
+  { padType = "probepad" },
+]
+isolbox = [
+  { l = "10u", w = "5u" },
+  { diode_layer = "nil" },
+  { cont_ring = "O" },
+  { l = "3.5u", w = "7u", cont_ring = "U" },
+  { wellwidth = "1.5u" },
+]
+SVaricap = [
+  { Nx = 2 },
+  { w = "9.74u", l = "0.8u", Nx = 4 },
+  { l = "0.8u" },
+]
+moscap_n = [
+  { w = "5u", l = "3u" },
+  { w = "10u", l = "10u" },
+  { w = "2u", l = "0.5u" },
+]
+moscap_p = [
+  { w = "5u", l = "3u" },
+  { w = "10u", l = "10u" },
+  { w = "2u", l = "0.5u" },
+]
+sealring = [
+  { l = "800u", w = "500u" },
+  { addLabel = "t" },
+  { addSlit = "t" },
+  { edgeBox = "0u" },
+]
+chipText = [
+  { Text = "IHP 2026" },
+  { Text = "abcxyz-+", Height = "20", letSpc = "3" },
+  { Layers = "Metal1" },
+]
+via_stack = [
+  { b_layer = "Activ", t_layer = "Metal1" },
+  { b_layer = "GatPoly", t_layer = "TopMetal2" },
+  { b_layer = "Metal1", t_layer = "TopMetal2", vn_columns = 5, vn_rows = 5, vt1_columns = 2, vt2_rows = 2 },
+  { vn_columns = 1, vn_rows = 3 },
+  { b_layer = "Activ", t_layer = "GatPoly" },
+  { b_layer = "Metal3", t_layer = "Metal2" },
+]
+NoFillerStack = [
+  { w = "20u", l = "5u" },
+  { noAct = "No", noM3 = "No" },
+  { noTM2 = "No" },
+]
+guard_ring = [
+  { type = "psub" },
+  { w = "10u", h = "5u" },
+  { type = "psub", w = "7.77u", h = "12.3u" },
+]
+
+# cells with a symbol but no layout: only netlisted
+[schematic]
+ptap1_ring = [{ w = "5u", l = "4u", rw = "0.5u" }]
+npn13G2l_5t = [{ le = "2.5u" }]
+npn13G2v_5t = [{ le = "2.5u" }]

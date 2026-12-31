@@ -1,0 +1,40 @@
+; Netlist through the ADE path (OCEAN createNetlist): sgsch/lvsall (every test case of the library), and sgsch/spmore with multipliers,
+; design variables and a device whose width comes from the level above.
+load(strcat(getShellEnvVar("SG_GEN") "/settings.il")) load(strcat(getShellEnvVar("SG_GEN") "/netlist_cases.il"))
+let((log cv m ch inst b px py dx dy w k)
+  log = outfile("./spectre.txt")
+  procedure(sgPut(cv name cell x y prs prefix)
+    let((m inst b px py dx dy w)
+      m = dbOpenCellViewByType(car(cell) cadr(cell) "symbol" nil "r")
+      inst = dbCreateInst(cv m name x:y "R0")
+      foreach(p prs dbReplaceProp(inst car(p) "string" cadr(p)))
+      foreach(tm m~>terminals
+        b = car(tm~>pins)~>fig~>bBox  px = (caar(b)+caadr(b))/2  py = (cadar(b)+cadadr(b))/2
+        dx = if(abs(px) >= abs(py) && px != 0 if(px>0 0.0625 -0.0625) 0)  dy = if(dx != 0 0 if(py>=0 0.0625 -0.0625))
+        w = car(schCreateWire(cv "draw" "full" list(x+px:y+py x+px+dx:y+py+dy) 0.0625 0.0625 0))
+        schCreateWireLabel(cv w x+px+dx:y+py+dy if(prefix strcat(prefix "_T_" tm~>name) tm~>name) "lowerLeft" "R0" "stick" 0.0625 nil))
+      inst))
+  cv = dbOpenCellViewByType("sgsch" "spmore" "schematic" "schematic" "w")
+  k = 0
+  foreach(c ncConf->cases sgPut(cv car(c) list(sgConf->library cadr(c)) 3.0*mod(k 6) -3.0*(k/6) caddr(c) car(c)) k = k+1)
+  ; one level down: a cell whose MOS width is pPar("wn")
+  ch = dbOpenCellViewByType("sgsch" "child" "schematic" "schematic" "w")
+  inst = sgPut(ch "M0" list(sgConf->library ncConf->child->cell) 0 0 list(list("w" "pPar(\"wn\")") list("l" ncConf->child->l)) nil)
+  foreach(n '("D" "G" "S" "B") schCreatePin(ch dbOpenCellViewByType("basic" "iopin" "symbolr" nil "r") n "inputOutput" nil 2.0:float(length(member(n '("D" "G" "S" "B")))) "R0"))
+  schCheck(ch) dbSave(ch)
+  schPinListToSymbolGen = nil
+  let((pl) pl = schSchemToPinList("sgsch" "child" "schematic") schPinListToSymbol("sgsch" "child" "symbol" pl))
+  let((c id) id = ddGetObj("sgsch" "child") c = cdfCreateBaseCellCDF(id) cdfCreateParam(c ?name "wn" ?prompt "wn" ?type "string" ?defValue "1u" ?storeDefault "yes" ?parseAsNumber "yes" ?parseAsCEL "yes") cdfSaveCDF(c))
+  sgPut(cv "child" list("sgsch" "child") 0 -12.0 list(list("wn" ncConf->child->wn)) "child")
+  fprintf(log "check %L\n" schCheck(cv)) dbSave(cv)
+  simulator('spectre)  envSetVal("asimenv.startup" "projectDir" 'string getWorkingDir())     ; read when the next session starts
+  foreach(c '("lvsall" "spmore")
+    simulator('spectre)
+    resultsDir(strcat(getWorkingDir() "/" c "/spectre/schematic"))
+    design("sgsch" c "schematic")
+    when(c == "spmore" foreach(v ncConf->variables desVar(car(v) cdfParseFloatString(cadr(v)))) save('i "/mos_m3/D" "/npn_m2/C"))
+    analysis('dc ?saveOppoint t)
+    fprintf(log "%s modelFiles %L\n  netlist %L\n" c envGetVal("spectre.envOpts" "modelFiles") errset(createNetlist(?recreateAll t ?display nil) t))
+    fprintf(log "  err %L\n" errset.errset))
+  close(log))
+exit()

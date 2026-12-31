@@ -1,0 +1,349 @@
+# Every device of the library, one table each. Read by gen/devices.py; the generators hold no device names.
+#
+# pycell       IHP's parametric layout cell (none: symbol only)          fixed       its parameters that this cell fixes
+# terminals    layout terminal name -> symbol pin, where they differ     hidden      its parameters not shown to the user (besides [form].hidden)
+# extra        parameters only the schematic needs: [name, type, default, prompt]
+# symbol       IHP's xschem symbol; pins = its pin names -> ours
+# cdl          netlist line for LVS: letter ("" = none), nodes ("=x": the net named by parameter x), model, params = [name, source]
+#              source: a parameter, "=constant", "*w l" area, "+w l" perimeter, segL/segM total length and multiplier of a segmented resistor,
+#              ringA/ringP area and perimeter of a ring, "#" Nx*Ny*m
+# spectre      subcircuit call: model, nodes in its order, params = [name, kind, source]
+#              kind: p parameter, c constant, ser/par segments in series/parallel, area/peri of w and l, feed and bool: words to numbers
+# no_model     IHP ships no simulation model (inductors call a subcircuit the designer brings from an EM simulation)
+
+[form]
+# PyCell parameters nobody sets by hand: housekeeping, fixed process numbers, estimates that KLayout's dialog computes
+hidden = [
+  "A", "Bv", "C", "CMetY1", "CMetY2", "Calculate", "Cmax", "Cspec", "Display", "Dmin", "Fx", "Fy",
+  "Iarea", "Icmax", "Imax", "Lmin", "Ny_", "PSmin", "PWB", "Perim", "R", "Recommendation", "Rkspec", "Rspec",
+  "Rzspec", "STI", "Smin", "Vbe", "Vce", "Vd", "Wmin", "a", "ac", "area", "aw", "baspolyx",
+  "bipwinx", "bipwiny", "calculate", "cdf_version", "dtemp", "empolyx", "empolyy", "ic", "lEstim", "mergeStat", "minLW", "minNr_t",
+  "mode", "model", "off", "p", "pc", "perim", "pw", "pwell_w", "rEstim", "region", "sep", "tc1",
+  "tc2", "trise", "we", "ws",
+]
+
+[device.sg13_lv_nmos]
+pycell = "nmos"
+symbol = "sg13_lv_nmos"
+cdl = { letter = "M", nodes = "D G S B", model = "sg13_lv_nmos", params = [["w", "w"], ["l", "l"], ["ng", "ng"], ["m", "m"]] }
+spectre = { model = "sg13_lv_nmos", nodes = "D G S B", params = [["w", "p", "w"], ["l", "p", "l"], ["ng", "p", "ng"], ["m", "p", "m"]] }
+
+[device.sg13_lv_pmos]
+pycell = "pmos"
+symbol = "sg13_lv_pmos"
+cdl = { letter = "M", nodes = "D G S B", model = "sg13_lv_pmos", params = [["w", "w"], ["l", "l"], ["ng", "ng"], ["m", "m"]] }
+spectre = { model = "sg13_lv_pmos", nodes = "D G S B", params = [["w", "p", "w"], ["l", "p", "l"], ["ng", "p", "ng"], ["m", "p", "m"]] }
+
+[device.sg13_hv_nmos]
+pycell = "nmosHV"
+symbol = "sg13_hv_nmos"
+cdl = { letter = "M", nodes = "D G S B", model = "sg13_hv_nmos", params = [["w", "w"], ["l", "l"], ["ng", "ng"], ["m", "m"]] }
+spectre = { model = "sg13_hv_nmos", nodes = "D G S B", params = [["w", "p", "w"], ["l", "p", "l"], ["ng", "p", "ng"], ["m", "p", "m"]] }
+
+[device.sg13_hv_pmos]
+pycell = "pmosHV"
+symbol = "sg13_hv_pmos"
+cdl = { letter = "M", nodes = "D G S B", model = "sg13_hv_pmos", params = [["w", "w"], ["l", "l"], ["ng", "ng"], ["m", "m"]] }
+spectre = { model = "sg13_hv_pmos", nodes = "D G S B", params = [["w", "p", "w"], ["l", "p", "l"], ["ng", "p", "ng"], ["m", "p", "m"]] }
+
+[device.sg13_lv_rf_nmos]
+pycell = "rfnmos"
+terminals = { TIE = "B" }
+symbol = "sg13_lv_rf_nmos"
+cdl = { letter = "M", nodes = "D G S B", model = "rfnmos", params = [["w", "w"], ["l", "l"], ["ng", "ng"], ["m", "m"]] }
+spectre = { model = "sg13_lv_nmos", nodes = "D G S B", params = [["w", "p", "w"], ["l", "p", "l"], ["ng", "p", "ng"], ["m", "p", "m"], ["rfmode", "c", "1"]] }
+
+[device.sg13_lv_rf_pmos]
+pycell = "rfpmos"
+terminals = { TIE = "B" }
+symbol = "sg13_lv_rf_pmos"
+cdl = { letter = "M", nodes = "D G S B", model = "rfpmos", params = [["w", "w"], ["l", "l"], ["ng", "ng"], ["m", "m"]] }
+spectre = { model = "sg13_lv_pmos", nodes = "D G S B", params = [["w", "p", "w"], ["l", "p", "l"], ["ng", "p", "ng"], ["m", "p", "m"], ["rfmode", "c", "1"]] }
+
+[device.sg13_hv_rf_nmos]
+pycell = "rfnmosHV"
+terminals = { TIE = "B" }
+symbol = "sg13_hv_rf_nmos"
+cdl = { letter = "M", nodes = "D G S B", model = "rfnmoshv", params = [["w", "w"], ["l", "l"], ["ng", "ng"], ["m", "m"]] }
+spectre = { model = "sg13_hv_nmos", nodes = "D G S B", params = [["w", "p", "w"], ["l", "p", "l"], ["ng", "p", "ng"], ["m", "p", "m"], ["rfmode", "c", "1"]] }
+
+[device.sg13_hv_rf_pmos]
+pycell = "rfpmosHV"
+terminals = { TIE = "B" }
+symbol = "sg13_hv_rf_pmos"
+cdl = { letter = "M", nodes = "D G S B", model = "rfpmoshv", params = [["w", "w"], ["l", "l"], ["ng", "ng"], ["m", "m"]] }
+spectre = { model = "sg13_hv_pmos", nodes = "D G S B", params = [["w", "p", "w"], ["l", "p", "l"], ["ng", "p", "ng"], ["m", "p", "m"], ["rfmode", "c", "1"]] }
+
+[device.cap_cmim]
+pycell = "cmim"
+symbol = "cap_cmim"
+pins = { c0 = "PLUS", c1 = "MINUS" }
+cdl = { letter = "C", nodes = "PLUS MINUS", model = "cap_cmim", params = [["w", "w"], ["l", "l"], ["m", "m"]] }
+spectre = { model = "cap_cmim", nodes = "PLUS MINUS", params = [["w", "p", "w"], ["l", "p", "l"], ["m", "p", "m"]] }
+
+[device.cap_rfcmim]
+pycell = "rfcmim"
+terminals = { TIE = "BN" }
+symbol = "cap_rfcmim"
+pins = { c0 = "PLUS", c1 = "MINUS", bn = "BN" }
+cdl = { letter = "C", nodes = "PLUS MINUS BN", model = "rfcmim", params = [["w", "w"], ["l", "l"], ["wfeed", "wfeed"], ["m", "m"]] }
+spectre = { model = "cap_rfcmim", nodes = "PLUS MINUS BN", params = [["w", "p", "w"], ["l", "p", "l"], ["wfeed", "p", "wfeed"], ["m", "p", "m"]] }
+
+[device.cap_cmomi]
+pycell = "cmomi"
+symbol = "cap_cmomi"
+pins = { c0 = "PLUS", c1 = "MINUS" }
+cdl = { letter = "C", nodes = "PLUS MINUS", model = "cap_cmomi", params = [["w", "w"], ["l", "l"], ["mmin", "mmin"], ["mmax", "mmax"], ["feed", "feed"], ["m", "m"]] }
+spectre = { model = "cap_cmomi", nodes = "PLUS MINUS", params = [["w", "p", "w"], ["l", "p", "l"], ["mmin", "p", "mmin"], ["mmax", "p", "mmax"], ["feed", "feed", "feed"], ["subblock", "bool", "subblock"], ["m", "p", "m"]] }
+
+[device.cap_cmomf]
+pycell = "cmomf"
+symbol = "cap_cmomf"
+pins = { c0 = "PLUS", c1 = "MINUS" }
+cdl = { letter = "C", nodes = "PLUS MINUS", model = "cap_cmomf", params = [["w", "w"], ["l", "l"], ["mmin", "mmin"], ["mmax", "mmax"], ["m", "m"]] }
+spectre = { model = "cap_cmomf", nodes = "PLUS MINUS", params = [["w", "p", "w"], ["l", "p", "l"], ["mmin", "p", "mmin"], ["mmax", "p", "mmax"], ["subblock", "bool", "subblock"], ["m", "p", "m"]] }
+
+[device.rsil]
+pycell = "rsil"
+terminals = { PLUS0 = "PLUS", MINUS0 = "MINUS" }
+symbol = "rsil"
+pins = { P = "PLUS", M = "MINUS" }
+cdl = { letter = "R", nodes = "PLUS MINUS =bn", model = "rsil", params = [["w", "w"], ["l", "segL"], ["m", "segM"]] }
+spectre = { model = "rsil", nodes = "PLUS MINUS =bn", params = [["w", "p", "w"], ["l", "ser", "l"], ["m", "par", "m"]] }
+
+[device.rppd]
+pycell = "rppd"
+terminals = { PLUS0 = "PLUS", MINUS0 = "MINUS" }
+symbol = "rppd"
+pins = { P = "PLUS", M = "MINUS" }
+cdl = { letter = "R", nodes = "PLUS MINUS =bn", model = "rppd", params = [["w", "w"], ["l", "segL"], ["b", "b"], ["m", "segM"]] }
+spectre = { model = "rppd", nodes = "PLUS MINUS =bn", params = [["w", "p", "w"], ["l", "ser", "l"], ["b", "p", "b"], ["m", "par", "m"]] }
+
+[device.rhigh]
+pycell = "rhigh"
+terminals = { PLUS0 = "PLUS", MINUS0 = "MINUS" }
+symbol = "rhigh"
+pins = { P = "PLUS", M = "MINUS" }
+cdl = { letter = "R", nodes = "PLUS MINUS =bn", model = "rhigh", params = [["w", "w"], ["l", "segL"], ["b", "b"], ["m", "segM"]] }
+spectre = { model = "rhigh", nodes = "PLUS MINUS =bn", params = [["w", "p", "w"], ["l", "ser", "l"], ["b", "p", "b"], ["m", "par", "m"]] }
+
+[device.npn13G2]
+pycell = "npn13G2"
+hidden = ["Ny", "Text", "bn", "le"]
+symbol = "npn13G2"
+cdl = { letter = "Q", nodes = "C B E S", model = "npn13G2", params = [["le", "=0.9u"], ["we", "=70n"], ["Nx", "Nx"], ["m", "m"]] }
+spectre = { model = "npn13G2", nodes = "C B E S", params = [["nx", "p", "Nx"], ["m", "p", "m"]] }
+
+[device.npn13G2l]
+pycell = "npn13G2L"
+hidden = ["bn"]
+symbol = "npn13G2l"
+cdl = { letter = "Q", nodes = "C B E S", model = "npn13G2l", params = [["le", "le"], ["we", "=70n"], ["Nx", "Nx"], ["m", "m"]] }
+spectre = { model = "npn13G2l", nodes = "C B E S", params = [["nx", "p", "Nx"], ["le", "p", "le"], ["m", "p", "m"]] }
+
+[device.npn13G2v]
+pycell = "npn13G2V"
+hidden = ["bn"]
+symbol = "npn13G2v"
+cdl = { letter = "Q", nodes = "C B E S", model = "npn13G2v", params = [["le", "le"], ["we", "=120n"], ["Nx", "Nx"], ["m", "m"]] }
+spectre = { model = "npn13G2v", nodes = "C B E S", params = [["nx", "p", "Nx"], ["le", "p", "le"], ["m", "p", "m"]] }
+
+[device.pnpMPA]
+pycell = "pnpMPA"
+terminals = { PLUS = "E", MINUS = "B", TIE = "C" }
+symbol = "pnpMPA"
+pins = { collector = "C", base = "B", emitter = "E" }
+cdl = { letter = "Q", nodes = "C B E", model = "pnpMPA", params = [["a", "*w l"], ["p", "+w l"], ["m", "m"]] }
+spectre = { model = "pnpMPA", nodes = "C B E", params = [["a", "area", ""], ["p", "peri", ""], ["m", "p", "m"]] }
+
+[device.inductor]
+pycell = "inductor2"
+hidden = ["l", "r"]
+symbol = "inductor"
+pins = { p = "LA", m = "LB", XXX = "B" }
+cdl = { letter = "L", nodes = "LA LB B", model = "inductor", params = [["w", "w"], ["s", "s"], ["d", "d"], ["nr_r", "nr_r"], ["m", "m"]] }
+spectre = { model = "sg13g2_inductor", nodes = "LA LB B", params = [["w", "p", "w"], ["s", "p", "s"], ["d", "p", "d"], ["nr_r", "p", "nr_r"], ["m", "p", "m"]] }
+no_model = true
+
+[device.inductor3]
+pycell = "inductor3"
+hidden = ["l", "r"]
+symbol = "inductor3"
+cdl = { letter = "L", nodes = "LA LC LB B", model = "inductor3", params = [["w", "w"], ["s", "s"], ["d", "d"], ["nr_r", "nr_r"], ["m", "m"]] }
+spectre = { model = "sg13g2_inductor3", nodes = "LA LC LB B", params = [["w", "p", "w"], ["s", "p", "s"], ["d", "p", "d"], ["nr_r", "p", "nr_r"], ["m", "p", "m"]] }
+no_model = true
+
+[device.dantenna]
+pycell = "dantenna"
+hidden = ["bn"]
+symbol = "dantenna"
+pins = { d0 = "PLUS", d1 = "MINUS" }
+cdl = { letter = "D", nodes = "PLUS MINUS", model = "dantenna", params = [["w", "w"], ["l", "l"], ["m", "m"]] }
+spectre = { model = "dantenna", nodes = "PLUS MINUS", params = [["w", "p", "w"], ["l", "p", "l"], ["m", "p", "m"]] }
+
+[device.dpantenna]
+pycell = "dpantenna"
+terminals = { MINUS = "PLUS" }
+symbol = "dpantenna"
+pins = { d0 = "PLUS", d1 = "MINUS" }
+cdl = { letter = "D", nodes = "PLUS MINUS", model = "dpantenna", params = [["w", "w"], ["l", "l"], ["m", "m"]] }
+spectre = { model = "dpantenna", nodes = "PLUS MINUS", params = [["w", "p", "w"], ["l", "p", "l"], ["m", "p", "m"]] }
+
+[device.schottky_nbl1]
+pycell = "schottky"
+terminals = { TIE1 = "TIE", TIE2 = "TIE" }
+symbol = "schottky_nbl1"
+cdl = { letter = "D", nodes = "PLUS MINUS TIE", model = "schottky_nbl1", params = [["m", "#"]] }
+spectre = { model = "schottky_nbl1", nodes = "PLUS MINUS TIE", params = [["nx", "p", "Nx"], ["ny", "p", "Ny"], ["m", "p", "m"]] }
+
+[device.ptap1]
+pycell = "ptap1"
+symbol = "ptap1"
+pins = { P = "TIE", M = "SUB" }
+cdl = { letter = "R", nodes = "TIE SUB", model = "ptap1", params = [["A", "*w l"], ["P", "+w l"]] }
+spectre = { model = "ptap1", nodes = "TIE SUB", params = [["w", "p", "w"], ["l", "p", "l"]] }
+
+[device.ntap1]
+pycell = "ntap1"
+symbol = "ntap1"
+pins = { P = "TIE", M = "WELL" }
+cdl = { letter = "R", nodes = "TIE WELL", model = "ntap1", params = [["A", "*w l"], ["P", "+w l"]] }
+spectre = { model = "ntap1", nodes = "TIE WELL", params = [["w", "p", "w"], ["l", "p", "l"]] }
+
+[device.bondpad]
+pycell = "bondpad"
+symbol = "bondpad"
+pins = { pad = "PAD" }
+cdl = { letter = "", nodes = "PAD", model = "bondpad", params = [] }
+spectre = { model = "bondpad", nodes = "PAD", params = [] }
+no_model = true
+
+[device.isolbox]
+pycell = "isolbox"
+terminals = { I = "NWELL" }
+hidden = ["bn"]
+symbol = "isolbox"
+pins = { isosub = "ISOSUB", nwell = "NWELL", "sub!" = "SUB" }
+cdl = { letter = "D", nodes = "ISOSUB NWELL SUB", model = "isolbox", params = [["w", "w"], ["l", "l"]] }
+spectre = { model = "isolbox", nodes = "ISOSUB NWELL SUB", params = [["w", "p", "w"], ["l", "p", "l"]] }
+
+[device.sg13_svaricap]
+pycell = "SVaricap"
+symbol = "sg13_svaricap"
+pins = { NW = "W" }
+cdl = { letter = "C", nodes = "G1 W G2 =bn", model = "sg13_hv_svaricap", params = [["w", "w"], ["l", "l"], ["Nx", "Nx"]] }
+spectre = { model = "sg13_hv_svaricap", nodes = "G1 W G2 =bn", params = [["w", "p", "w"], ["l", "p", "l"], ["nx", "p", "Nx"]] }
+
+[device.moscap_n]
+pycell = "moscap_n"
+symbol = "moscap_n"
+cdl = { letter = "C", nodes = "G SUB", model = "sg13_moscap_n", params = [["w", "w"], ["l", "l"], ["m", "m"]] }
+spectre = { model = "sg13_moscap_n", nodes = "G SUB", params = [["w", "p", "w"], ["l", "p", "l"], ["m", "p", "m"]] }
+
+[device.moscap_p]
+pycell = "moscap_p"
+symbol = "moscap_p"
+cdl = { letter = "C", nodes = "G NW", model = "sg13_moscap_p", params = [["w", "w"], ["l", "l"], ["m", "m"]] }
+spectre = { model = "sg13_moscap_p", nodes = "G NW", params = [["w", "p", "w"], ["l", "p", "l"], ["m", "p", "m"]] }
+
+[device.diodevdd_2kv]
+pycell = "esd"
+fixed = { model = "diodevdd_2kv" }
+symbol = "diodevdd_2kv"
+pins = { vdd = "VDD", vss = "VSS", pad = "PAD" }
+cdl = { letter = "D", nodes = "VDD PAD VSS", model = "diodevdd_2kv", params = [["m", "m"]] }
+spectre = { model = "diodevdd_2kv", nodes = "VDD PAD VSS", params = [["m", "p", "m"]] }
+
+[device.diodevdd_4kv]
+pycell = "esd"
+fixed = { model = "diodevdd_4kv" }
+symbol = "diodevdd_4kv"
+pins = { vdd = "VDD", vss = "VSS", pad = "PAD" }
+cdl = { letter = "D", nodes = "VDD PAD VSS", model = "diodevdd_4kv", params = [["m", "m"]] }
+spectre = { model = "diodevdd_4kv", nodes = "VDD PAD VSS", params = [["m", "p", "m"]] }
+
+[device.diodevss_2kv]
+pycell = "esd"
+fixed = { model = "diodevss_2kv" }
+symbol = "diodevss_2kv"
+pins = { vdd = "VDD", vss = "VSS", pad = "PAD" }
+cdl = { letter = "D", nodes = "VDD PAD VSS", model = "diodevss_2kv", params = [["m", "m"]] }
+spectre = { model = "diodevss_2kv", nodes = "VDD PAD VSS", params = [["m", "p", "m"]] }
+
+[device.diodevss_4kv]
+pycell = "esd"
+fixed = { model = "diodevss_4kv" }
+symbol = "diodevss_4kv"
+pins = { vdd = "VDD", vss = "VSS", pad = "PAD" }
+cdl = { letter = "D", nodes = "VDD PAD VSS", model = "diodevss_4kv", params = [["m", "m"]] }
+spectre = { model = "diodevss_4kv", nodes = "VDD PAD VSS", params = [["m", "p", "m"]] }
+
+[device.nmoscl_2]
+pycell = "esd"
+fixed = { model = "nmoscl_2" }
+symbol = "nmoscl_2"
+pins = { vdd = "VDD", vss = "VSS", pad = "PAD" }
+cdl = { letter = "D", nodes = "VDD VSS", model = "nmoscl_2", params = [["m", "m"]] }
+spectre = { model = "nmoscl_2", nodes = "VDD VSS", params = [["m", "p", "m"]] }
+
+[device.nmoscl_4]
+pycell = "esd"
+fixed = { model = "nmoscl_4" }
+symbol = "nmoscl_4"
+pins = { vdd = "VDD", vss = "VSS", pad = "PAD" }
+cdl = { letter = "D", nodes = "VDD VSS", model = "nmoscl_4", params = [["m", "m"]] }
+spectre = { model = "nmoscl_4", nodes = "VDD VSS", params = [["m", "p", "m"]] }
+
+[device.sealring]
+pycell = "sealring"
+
+[device.chipText]
+pycell = "chipText"
+
+[device.via_stack]
+pycell = "via_stack"
+
+[device.NoFillerStack]
+pycell = "NoFillerStack"
+
+[device.guard_ring]
+pycell = "guard_ring"
+
+[device.cap_cpara]
+extra = [["C", "string", "10f", "Capacitance"]]
+symbol = "cap_cpara"
+pins = { c0 = "PLUS", c1 = "MINUS" }
+cdl = { letter = "", nodes = "PLUS MINUS", model = "cap_cpara", params = [] }
+spectre = { model = "cparasitic", nodes = "PLUS MINUS", params = [["c", "p", "C"]] }
+
+[device.npn13G2_5t]
+extra = [["Nx", "int", 1, "x-Multiplier"]]
+symbol = "npn13G2_5t"
+cdl = { letter = "Q", nodes = "C B E S T", model = "npn13G2_5t", params = [["le", "=0.9u"], ["we", "=70n"], ["Nx", "Nx"], ["m", "m"]] }
+spectre = { model = "npn13G2_5t", nodes = "C B E S T", params = [["nx", "p", "Nx"], ["m", "p", "m"]] }
+
+[device.npn13G2l_5t]
+extra = [["Nx", "int", 1, "x-Multiplier"], ["le", "string", "1u", "Emitter Length"]]
+symbol = "npn13G2l_5t"
+cdl = { letter = "Q", nodes = "C B E S T", model = "npn13G2l_5t", params = [["le", "le"], ["we", "=70n"], ["Nx", "Nx"], ["m", "m"]] }
+spectre = { model = "npn13G2l_5t", nodes = "C B E S T", params = [["nx", "p", "Nx"], ["le", "p", "le"], ["m", "p", "m"]] }
+
+[device.npn13G2v_5t]
+extra = [["Nx", "int", 1, "x-Multiplier"], ["le", "string", "1u", "Emitter Length"]]
+symbol = "npn13G2v_5t"
+cdl = { letter = "Q", nodes = "C B E S T", model = "npn13G2v_5t", params = [["le", "le"], ["we", "=120n"], ["Nx", "Nx"], ["m", "m"]] }
+spectre = { model = "npn13G2v_5t", nodes = "C B E S T", params = [["nx", "p", "Nx"], ["le", "p", "le"], ["m", "p", "m"]] }
+
+[device.ptap1_ring]
+extra = [["w", "string", "3u", "Width"], ["l", "string", "3u", "Length"], ["rw", "string", "0.3u", "Ring width"]]
+symbol = "ptap1_ring"
+pins = { P = "TIE", M = "SUB" }
+cdl = { letter = "R", nodes = "TIE SUB", model = "ptap1", params = [["A", "ringA"], ["P", "ringP"]] }
+spectre = { model = "ptap1_ring", nodes = "TIE SUB", params = [["w", "p", "w"], ["l", "p", "l"], ["rw", "p", "rw"]] }
+
+[device.ntap1_ring]
+extra = [["w", "string", "3u", "Width"], ["l", "string", "3u", "Length"], ["rw", "string", "0.3u", "Ring width"]]
+symbol = "ntap1_ring"
+pins = { P = "TIE", M = "WELL" }
+cdl = { letter = "R", nodes = "TIE WELL", model = "ntap1", params = [["A", "ringA"], ["P", "ringP"]] }
+spectre = { model = "ntap1_ring", nodes = "TIE WELL", params = [["w", "p", "w"], ["l", "p", "l"], ["rw", "p", "rw"]] }

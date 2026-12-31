@@ -1,0 +1,114 @@
+# make stat: noise, Monte Carlo and a ring oscillator, ngspice with IHP's files against Spectre (sim/check.py).
+# A difference above a limit fails the check. verify = "..." says why a device cannot be compared; it is printed and not judged.
+
+# model files, without their ending, and the section for: the typical case, process variation alone, mismatch alone. In Spectre: typical + "_mc"
+[[family]]
+file = "cornerMOSlv"
+typical = "mos_tt"
+process = "mos_tt_stat"
+mismatch = "mos_tt_mismatch"
+[[family]]
+file = "cornerMOShv"
+typical = "mos_tt"
+process = "mos_tt_stat"
+mismatch = "mos_tt_mismatch"
+[[family]]
+file = "cornerHBT"
+typical = "hbt_typ"
+process = "hbt_typ_stat"
+mismatch = "hbt_typ_mismatch"
+[[family]]
+file = "cornerRES"
+typical = "res_typ"
+process = "res_stat"
+mismatch = "res_typ_mismatch"
+[[family]]
+file = "cornerCAP"
+typical = "cap_typ"
+process = "cap_typ_stat"
+mismatch = "cap_typ_mismatch"
+[[family]]
+file = "cornerDIO"
+typical = "dio_tt"
+process = "dio_tt_stat"
+mismatch = "dio_tt"
+
+# nodes: n = the output (at the voltage out), g = the gate or base (at the voltage in), 0 = ground
+[[device]]
+name = "nmos"
+call = "n g 0 0 sg13_lv_nmos w=10u l=0.13u ng=2"
+out = 0.6
+in = 0.6
+[[device]]
+name = "pmos"
+call = "n g 0 0 sg13_lv_pmos w=10u l=0.13u ng=2"
+out = -0.6
+in = -0.6
+[[device]]
+name = "hvnmos"
+call = "n g 0 0 sg13_hv_nmos w=10u l=0.45u ng=1"
+out = 1.5
+in = 1.5
+[[device]]
+name = "hvpmos"
+call = "n g 0 0 sg13_hv_pmos w=10u l=0.4u ng=1"
+out = -1.5
+in = -1.5
+[[device]]
+name = "npn"
+call = "n g 0 0 npn13G2 nx=4"
+out = 1.2
+in = 0.85
+noise_unverified = "ngspice's small-signal result with self-heating contradicts its own DC curve; npn_cold is the comparison"
+[[device]]
+name = "rsil"
+call = "n 0 0 rsil w=1u l=20u"
+out = 0.5
+[[device]]
+name = "rppd"
+call = "n 0 0 rppd w=1u l=20u"
+out = 0.5
+[[device]]
+name = "rhigh"
+call = "n 0 0 rhigh w=1u l=20u"
+out = 0.5
+[[device]]
+name = "diode"
+call = "n 0 dantenna w=5u l=5u"
+out = 0.7
+mismatch = false            # IHP has no mismatch statistics for it
+[[device]]
+name = "npn_cold"
+call = "n g 0 0 npn13G2 nx=4 selft=0"
+out = 1.2
+in = 0.85
+montecarlo = false
+noise_limit = 1e-4
+noise_remove = "qnpn13g2_rbp"       # ngspice injects the noise of this resistance at the emitter (vbicnoise.c); it is taken out before the comparison
+
+[noise]
+start = "1e3"
+stop = "1e11"
+points = 9                  # one per decade
+limit = 1e-5
+
+[montecarlo]
+runs = 1000
+seed = 7                    # of Spectre; ngspice's run i has the seed i
+capacitor = "cap_cmim w=10u l=10u"  # compared by its current at the frequency where 2 pi f = 1e6
+sigma_limit = 3.0           # standard errors, for the spread of each device
+correlation_limit = 4.0     # standard errors, for each pair of devices
+
+[ring]
+stages = 5
+nmos = "sg13_lv_nmos w=2u l=0.13u"
+pmos = "sg13_lv_pmos w=4u l=0.13u"
+load = "5f"
+file = "cornerMOSlv"
+stop = "8n"
+settle = 2e-9
+step = "0.5p"
+guess = "3G"
+corners = [["tt", 27, 1.2], ["ss", 125, 1.08], ["ff", -40, 1.32], ["sf", 27, 1.2], ["fs", 27, 1.2], ["ss", -40, 1.08], ["ff", 125, 1.32]]      # section, degC, V
+transient_limit = 1e-4      # Spectre's transient against ngspice's
+pss_limit = 5e-4            # Spectre's PSS against its own transient

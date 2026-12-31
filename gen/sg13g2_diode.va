@@ -1,0 +1,141 @@
+// sg13g2_diode.va: the junction diode of ngspice (levels 1 and 3) in Verilog-A, for the diode cards of the IHP Open PDK.
+// SPDX-License-Identifier: BSD-3-Clause, see NOTICE
+// Written from the equations of ngspice 45.2 (src/spicelib/devices/dio; Copyright 1985-2018 Regents of the University of California and others), so that Spectre gives the numbers IHP checked with ngspice:
+// sidewall current and capacitance, recombination, high-injection knee, breakdown with ibv and nbv, temperature selectors tlev and tlevc.
+// Not modelled, because no card uses it: tunnelling, reverse knee, metal and poly capacitors, self-heating.
+`include "disciplines.vams"
+`define GIVEN(p) (p > -0.5)
+module sg13g2_diode(a, c);
+inout a, c; electrical a, c, ai;
+(* type="instance" *) parameter real area = 1.0;
+(* type="instance" *) parameter real pj = 0.0;
+(* type="instance" *) parameter real dtemp = 0.0;
+parameter integer level = 1;
+parameter integer tlev = 0;
+parameter integer tlevc = 0;
+parameter real tnom = 27.0;
+parameter real is = 1e-14;
+parameter real jsw = -1;        // -1: not given
+parameter real n = 1.0;
+parameter real ns = -1;
+parameter real isr = -1;
+parameter real nr = 2.0;
+parameter real ikf = -1;
+parameter real rs = 0.0;
+parameter real trs1 = 0.0;
+parameter real trs2 = 0.0;
+parameter real bv = -1;
+parameter real ibv = 1e-3;
+parameter real nbv = -1;
+parameter real tcv = 0.0;
+parameter real eg = -1;
+parameter real gap1 = 7.02e-4;
+parameter real gap2 = 1108.0;
+parameter real xti = 3.0;
+parameter real cjo = 0.0;
+parameter real vj = 1.0;
+parameter real mj = 0.5;
+parameter real tm1 = 0.0;
+parameter real tm2 = 0.0;
+parameter real fc = 0.5;
+parameter real cjsw = 0.0;
+parameter real vjsw = 1.0;
+parameter real mjsw = 0.33;
+parameter real fcs = 0.5;
+parameter real cta = 0.0;
+parameter real ctp = 0.0;
+parameter real tpb = 0.0;
+parameter real tphp = 0.0;
+parameter real tt = 0.0;
+parameter real ttt1 = 0.0;
+parameter real ttt2 = 0.0;
+parameter real kf = 0.0;
+parameter real af = 1.0;
+real kq, kev, T, Tn, vt, vtn, vte, vts, vtr, vtb, dt, lnr, egt, egn, eg0, isat, isw, irec, mjt, pf, pfn, f1, f2, pbo, g0, cj, pb, csw, psw, bvt, cbv, xbv, icv, tot, ttn, gs;
+real vd, idb, ids, id, gen, r, q, qs, ff1, ff2, ff3, dc;
+integer i, done;
+analog function real junction;  // depletion charge with the usual straight line above fc*pb
+    input v, c, p, m, k; real v, c, p, m, k, d, g1, g2, g3;
+    begin
+        d = k * p;
+        if (v < d) junction = p * c * (1.0 - pow(1.0 - v / p, 1.0 - m)) / (1.0 - m);
+        else begin
+            g1 = p * (1.0 - pow(1.0 - k, 1.0 - m)) / (1.0 - m); g2 = pow(1.0 - k, 1.0 + m); g3 = 1.0 - k * (1.0 + m);
+            junction = c * g1 + c / g2 * (g3 * (v - d) + m / (2.0 * p) * (v * v - d * d));
+        end
+    end
+endfunction
+analog begin
+    // temperature: the constants are ngspice's
+    kq = 1.38064852e-23 / 1.6021766208e-19; kev = kq;
+    T = $temperature + dtemp; Tn = tnom + 273.15; vt = kq * T; vtn = kq * Tn; dt = T - Tn; lnr = ln(T / Tn);
+    vte = n * vt; vts = (`GIVEN(ns) ? ns : 1.0) * vt; vtr = nr * vt; vtb = (`GIVEN(nbv) ? nbv : n) * vt;
+    eg0 = `GIVEN(eg) ? eg : (tlev == 2 ? 1.16 : 1.11);
+    if (tlev == 2) begin
+        egt = eg0 - gap1 * T * T / (T + gap2); egn = eg0 - gap1 * Tn * Tn / (Tn + gap2);
+        isat = is * area * exp(egn / (vte / T * Tn) - egt / vte + xti * vt / vte * lnr);
+        isw = (`GIVEN(jsw) ? jsw : 0.0) * pj * exp(egn / (vts / T * Tn) - egt / vts + xti * vt / vts * lnr);
+        irec = (`GIVEN(isr) ? isr : 0.0) * area * exp(egn / (vtr / T * Tn) - egt / vtr + xti / nr * lnr);
+    end else begin
+        egt = 1.16 - 7.02e-4 * T * T / (T + 1108.0); egn = 1.16 - 7.02e-4 * Tn * Tn / (Tn + 1108.0);
+        isat = is * area * exp((T / Tn - 1.0) * eg0 / vte + xti * vt / vte * lnr);
+        isw = (`GIVEN(jsw) ? jsw : 0.0) * pj * exp((T / Tn - 1.0) * eg0 / vts + xti * vt / vts * lnr);
+        irec = (`GIVEN(isr) ? isr : 0.0) * area * exp((T / Tn - 1.0) * eg0 / vtr + xti / nr * lnr);
+    end
+    mjt = mj * (1.0 + tm1 * dt + tm2 * dt * dt);
+    if (tlevc == 1) begin
+        pb = vj - tpb * (T - 300.15); cj = cjo * area * (1.0 + cta * (T - 300.15));
+        psw = vjsw - tphp * (T - 300.15); csw = cjsw * pj * (1.0 + ctp * (T - 300.15));
+    end else begin
+        f2 = T / 300.15; f1 = Tn / 300.15;
+        pf = -2.0 * vt * (1.5 * ln(f2) + (-egt / (2.0 * kev * T) + 1.1150877 / (kev * 600.3)));
+        pfn = -2.0 * vtn * (1.5 * ln(f1) + (-egn / (2.0 * kev * Tn) + 1.1150877 / (kev * 600.3)));
+        pbo = (vj - pfn) / f1; g0 = (vj - pbo) / pbo; pb = pf + f2 * pbo;
+        cj = cjo * area / (1.0 + mjt * (400e-6 * (Tn - 300.15) - g0)) * (1.0 + mjt * (400e-6 * (T - 300.15) - (pb - pbo) / pbo));
+        pbo = (vjsw - pfn) / f1; g0 = (vjsw - pbo) / pbo; psw = pf + f2 * pbo;
+        csw = cjsw * pj / (1.0 + mjsw * (400e-6 * (Tn - 300.15) - g0)) * (1.0 + mjsw * (400e-6 * (T - 300.15) - (psw - pbo) / pbo));
+    end
+    tot = isat + isw; xbv = 0.0;
+    if (`GIVEN(bv)) begin                                    // the voltage at which the breakdown branch passes through ibv at bv
+        bvt = tlev == 0 ? bv - tcv * dt : bv * (1.0 - tcv * dt);
+        cbv = level == 3 ? ibv * area : ibv; xbv = bvt;
+        if (cbv >= tot * bvt / vt) begin
+            xbv = bvt - vtb * ln(1.0 + cbv / tot); done = 0;
+            for (i = 0; i < 25; i = i + 1) if (done == 0) begin
+                xbv = bvt - vtb * ln(cbv / tot + 1.0 - xbv / vt);
+                icv = tot * (exp((bvt - xbv) / vtb) - 1.0 + xbv / vt);
+                if (abs(icv - cbv) <= 1e-6 * cbv) done = 1;
+            end
+        end
+    end
+    ttn = tt * (1.0 + ttt1 * dt + ttt2 * dt * dt);
+    if (rs > 0.0) gs = area / rs / (1.0 + trs1 * dt + trs2 * dt * dt); else gs = 0.0;
+    // current
+    vd = V(ai, c); ids = 0.0;
+    if (`GIVEN(jsw)) begin
+        if (`GIVEN(ns)) begin
+            if (vd >= -3.0 * vts) ids = isw * (limexp(vd / vts) - 1.0);
+            else if (!`GIVEN(bv) || vd >= -xbv) begin r = 3.0 * vts / (vd * 2.718281828459045); ids = -isw * (1.0 + r * r * r); end
+            else ids = -isw * limexp(-(xbv + vd) / vtb);
+        end else isat = isat + isw;
+    end
+    if (vd >= -3.0 * vte) begin
+        idb = isat * (limexp(vd / vte) - 1.0);
+        if (`GIVEN(isr)) begin
+            gen = pow((1.0 - vd / pb) * (1.0 - vd / pb) + 0.005, 0.5 * mjt);
+            idb = idb + irec * (limexp(vd / vtr) - 1.0) * gen;
+        end
+    end else if (!`GIVEN(bv) || vd >= -xbv) begin r = 3.0 * vte / (vd * 2.718281828459045); idb = -isat * (1.0 + r * r * r); end
+    else idb = -isat * limexp(-(xbv + vd) / vtb);
+    id = idb + ids;
+    if (vd >= -3.0 * vte && `GIVEN(ikf) && id > 1e-18) id = id / (1.0 + sqrt(id / (ikf * area)));
+    id = id + $simparam("gmin", 1e-12) * vd;
+    q = junction(vd, cj, pb, mjt, fc) + junction(vd, csw, psw, mjsw, fcs) + ttn * id;
+    I(ai, c) <+ id; I(ai, c) <+ ddt(q);
+    I(ai, c) <+ white_noise(2.0 * 1.6021766208e-19 * abs(id), "shot");
+    if (kf > 0.0) I(ai, c) <+ flicker_noise(kf * pow(max(abs(id), 1e-38), af), 1.0, "flicker");
+    if (rs > 0.0) begin
+        I(a, ai) <+ gs * V(a, ai); I(a, ai) <+ white_noise(4.0 * 1.38064852e-23 * T * gs, "rs");
+    end else V(a, ai) <+ 0.0;
+end
+endmodule

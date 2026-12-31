@@ -1,0 +1,53 @@
+# The example: a ring oscillator, its ADE Assembler set-up and the comparison with ngspice.
+[ring]
+library = "ihp_examples"
+cell = "ring5"
+stages = 5
+nmos = "sg13_lv_nmos"
+pmos = "sg13_lv_pmos"
+length = "0.13u"
+p_over_n = 2                        # width of the PMOS over that of the NMOS
+start = ["0", "vdd"]                # initial voltages of the first stage outputs; they start the oscillation
+
+[variables]
+vdd = "1.2"
+wn = "2u"
+cload = "5f"
+
+# options as the ADE forms name them
+[analysis]
+tran = [["stop", "6n"], ["errpreset", "moderate"], ["maxstep", "2p"]]
+pss = [["fund", "3G"], ["harms", "10"], ["errpreset", "moderate"], ["tstab", "2n"], ["oscana", true], ["p", "/s0"], ["n", "/gnd!"]]
+pnoise = [["sweeptype", "relative"], ["relharmnum", "1"], ["start", "10k"], ["stop", "100M"], ["incrType", "Logarithmic"], ["dec", "3"], ["maxsideband", "10"], ["outType", "voltage"], ["p", "/s0"], ["n", "/gnd!"]]
+
+# name, expression, specification: ["range", low, high], ["lt", limit] or none
+[outputs]
+list = [
+  ["freq_tran", "frequency(clip(VT(\"/s0\") 2n 6n))", ["range", "2.4G", "3.6G"]],
+  ["freq_pss", "harmonic(xval(getData(\"/s0\" ?result \"pss_fd\")) 1)", []],
+  ["pn_1MHz", "value(phaseNoise(1 \"pss_fd\" ?result \"pnoise\") 1M)", ["lt", "-75"]],
+  ["power", "-VAR(\"vdd\")*average(clip(IT(\"/VDD/PLUS\") 2n 6n))", ["lt", "600u"]],
+]
+
+[pvt]
+temperature = "-40 27 125"
+vdd = "1.08 1.2 1.32"
+
+[montecarlo]
+options = [["mcnumpoints", "200"], ["mcmethod", "all"]]
+without_analyses = ["pss", "pnoise"]
+without_outputs = ["freq_pss", "pn_1MHz"]
+
+# ngspice: measured from `from` to the end of the transient
+[check]
+samples = 300                       # of process and of mismatch each
+step_pvt = "1p"
+step_mc = "2p"
+stop = "6n"
+from = "2n"
+periods = 5
+options = "reltol=1e-4 method=trap"
+corner_file = "cornerMOSlv.lib"
+outputs = ["freq_tran", "power"]
+pvt_limit = 1e-3                    # relative, at every PVT point
+sigma_limit = 3.0                   # standard errors

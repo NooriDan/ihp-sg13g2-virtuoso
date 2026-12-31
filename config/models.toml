@@ -1,0 +1,65 @@
+# The Spectre models: which of IHP's ngspice files are converted, and how names map. Values and equations are IHP's and are read from there.
+
+# corner file -> the model files it includes; the mismatch versions are used, which equal the plain ones when the sigmas are 0
+[files]
+"cornerCAP.lib" = ["capacitors_mod_mismatch.lib"]
+"cornerDIO.lib" = ["diodes.lib", "sg13g2_esd.lib", "sg13g2_dschottky_nbl1_mod.lib"]
+"cornerHBT.lib" = ["sg13g2_hbt_mod.lib"]
+"cornerMOSCAP.lib" = ["sg13g2_moscap_mod_mismatch.lib"]
+"cornerMOShv.lib" = ["sg13g2_moshv_mod_mismatch.lib", "sg13g2_svaricaphv_mod_mismatch.lib"]
+"cornerMOSlv.lib" = ["sg13g2_moslv_mod_mismatch.lib"]
+"cornerRES.lib" = ["resistors_mod.lib"]
+
+[veriloga]
+files = ["sg13g2_diode.va", "psp103/psp103.va", "psp103/psp103_nqs.va", "r3_cmc/r3_cmc.va", "mosvar/mosvar.va", "cap_cmomi/cap_cmomi.va", "cap_cmomf/cap_cmomf.va"]
+own = ["sg13g2_diode.va"]                    # written for the port, in gen/
+# ngspice model type -> [module, files that declare its parameters]
+[veriloga.module]
+psp103va = ["PSP103VA", "psp103/PSP103_parlist.include", "psp103/JUNCAP200_parlist.include", "psp103/PSP103_module.include"]
+pspnqs103va = ["PSPNQS103VA", "psp103/PSP103_parlist.include", "psp103/JUNCAP200_parlist.include", "psp103/PSP103_module.include"]
+r3_cmc = ["r3_cmc", "r3_cmc/r3_cmc.va"]
+mosvar = ["mosvar", "mosvar/mosvar.va"]
+cap_cmomi = ["cap_cmomi", "cap_cmomi/cap_cmomi.va"]
+cap_cmomf = ["cap_cmomf", "cap_cmomf/cap_cmomf.va"]
+
+[names]
+# switches of IHP's files with a fixed value here
+constants = { none = "0", same = "1", double = "2", num_sigmas = "1", swsoa = "0" }
+veriloga_ignored = ["level", "version", "subversion", "revision", "tmin", "tmax", "vmax"]
+# ngspice parameter -> ours; "" = left out
+diode = { cj = "cjo", cj0 = "cjo", cjp = "cjsw", m = "mj", php = "vjsw", pb = "vj", ik = "ikf", trs = "trs1", tnom = "tnom", ctc = "cta", ikp = "", rsw = "" }    # ngspice ignores ikp and rsw
+bjt = { level = "" }
+# ngspice reads xrb and xrc as the exponents of the extrinsic resistances only; Spectre calls those xrbx and xrcx
+vbic = { xrb = "xrbx", xrc = "xrcx", level = "", vbe_max = "", vbc_max = "", vce_max = "" }
+
+[boltzmann]
+# k and q of Spectre's built-in models and of ngspice's: 3e-5 apart in k/q, 1e-3 in a junction current. Corrected through the temperature.
+spectre = [1.3806226e-23, 1.6021918e-19]
+vbic = [1.380662e-23, 1.602189e-19]
+bjt = [1.38064852e-23, 1.6021766208e-19]
+tnom = "27"
+
+[tap]
+# contact resistance of ptap1/ntap1 from w and l, as IHP's schematic tool computes it: ohm m2 of the area and ohm m of the edge
+area = "9.8e-10"
+edge = "9.8e-4"
+file = "resistors_mod.lib"
+published = "r=262.8 w=0.78e-6 l=0.78e-6"
+
+[extra_parameters]
+# used in IHP's files, defined nowhere in the kit: nominal
+"resistors_mod.lib" = { res_rpara = "1" }
+
+# one file for ADE: section -> [sections of the corner files]; tt carries process and mismatch statistics for Monte Carlo
+[ade]
+library = "sg13g2"
+ground = "sub!"                              # the substrate net of the schematics, a global net
+sections = ["tt", "ss", "ff", "sf", "fs"]
+[ade.corner]
+cornerCAP = ["cap_typ_mc", "cap_wcs_mismatch", "cap_bcs_mismatch", "cap_typ_mc", "cap_typ_mc"]
+cornerDIO = ["dio_tt_mc", "dio_ss", "dio_ff", "dio_tt_mc", "dio_tt_mc"]
+cornerHBT = ["hbt_typ_mc", "hbt_wcs_mismatch", "hbt_bcs_mismatch", "hbt_typ_mc", "hbt_typ_mc"]
+cornerMOSCAP = ["moscap_tt_mc", "moscap_tt_mc", "moscap_tt_mc", "moscap_tt_mc", "moscap_tt_mc"]
+cornerMOShv = ["mos_tt_mc", "mos_ss_mismatch", "mos_ff_mismatch", "mos_sf_mismatch", "mos_fs_mismatch"]
+cornerMOSlv = ["mos_tt_mc", "mos_ss_mismatch", "mos_ff_mismatch", "mos_sf_mismatch", "mos_fs_mismatch"]
+cornerRES = ["res_typ_mc", "res_wcs_mismatch", "res_bcs_mismatch", "res_typ_mc", "res_typ_mc"]

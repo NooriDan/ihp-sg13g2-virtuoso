@@ -1,0 +1,80 @@
+# What is ported, and the names it gets.
+[library]
+name = "SG13G2"
+title = "IHP SG13G2"
+description = "130 nm BiCMOS"
+
+[source]
+# IHP Open PDK. The port is tested with this commit; `make fetch` checks it out. Paths are below the checkout.
+repository = "https://github.com/IHP-GmbH/IHP-Open-PDK"
+commit = "e73adb4045731ddec21634146d536380057f6a26"
+license = "LICENSE"
+klayout = "ihp-sg13g2/libs.tech/klayout"
+layer_file = "ihp-sg13g2/libs.tech/klayout/tech/sg13g2.lyp"
+technology_file = "ihp-sg13g2/libs.tech/klayout/tech/sg13g2.lyt"
+pycells = "ihp-sg13g2/libs.tech/klayout/python/sg13g2_pycell_lib/ihp"
+symbols = "ihp-sg13g2/libs.tech/xschem/sg13g2_pr"
+models = "ihp-sg13g2/libs.tech/ngspice/models"
+veriloga = "ihp-sg13g2/libs.tech/verilog-a"
+klayout_library = "SG13_dev"
+klayout_technology = "sg13g2"
+
+# copied into the library as they are: from (below the checkout) -> to (below the library)
+[[copy]]
+from = "ihp-sg13g2/libs.tech/klayout/tech/drc/ihp-sg13g2.drc"
+to = "klayout/tech/drc/"
+[[copy]]
+from = "ihp-sg13g2/libs.tech/klayout/tech/drc/rule_decks"
+to = "klayout/tech/drc/"
+[[copy]]
+from = "ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs"
+to = "klayout/tech/lvs/"
+[[copy]]
+from = "ihp-sg13g2/libs.tech/klayout/tech/lvs/rule_decks"
+to = "klayout/tech/lvs/"
+[[copy]]
+from = "ihp-sg13g2/libs.tech/klayout/tech/sg13g2.lyp"
+to = "klayout/tech/"
+[[copy]]
+from = "ihp-sg13g2/libs.tech/klayout/python/sg13g2_pycell_lib/sg13g2_tech_mod.json"
+to = "klayout/python/sg13g2_pycell_lib/"
+[[copy]]
+from = "ihp-sg13g2/libs.doc/doc/SG13G2_os_layout_rules.pdf"
+to = "doc/"
+[[copy]]
+from = "ihp-sg13g2/libs.doc/doc/SG13G2_os_process_spec.pdf"
+to = "doc/"
+
+# changes to the copies, so that a KLayout built with Ruby 2.5 (RHEL 8) reads them too; the meaning is the same. An old text that is not
+# there any more stops the build. "first" goes in front of the file.
+[[adapt]]
+file = "klayout/tech/lvs/rule_decks/custom_reader.lvs"
+old = "model[1..]"
+new = "model[1..-1]"
+[[adapt]]
+file = "klayout/tech/lvs/sg13g2.lvs"
+first = "module Enumerable; def filter_map(&b); map(&b).select { |x| x }; end unless method_defined?(:filter_map); end"
+[[adapt]]
+file = "klayout/tech/drc/ihp-sg13g2.drc"
+first = "module Enumerable; def filter_map(&b); map(&b).select { |x| x }; end unless method_defined?(:filter_map); end"
+[[adapt]]                    # flag_missing_ports came with a later KLayout; an older one compares the pin names here
+file = "klayout/tech/lvs/sg13g2.lvs"
+old = "success = compare && flag_missing_ports"
+new = """pins = lambda { |n| n.each_circuit_top_down.first.each_pin.map { |x| x.name.upcase }.reject(&:empty?) }
+    success = compare && (respond_to?(:flag_missing_ports, true) ? flag_missing_ports : (pins.call(schematic) - pins.call(netlist)).each { |x| logger.error("port without a label in the layout: #{x}") }.empty?)"""
+
+# make menu: where the button Run is in the window of Calibre Interactive (pixels from its upper left corner)
+[menu_test]
+run_button = [82, 365]
+
+# the menu in Virtuoso
+[menu]
+klayout = "klayout"          # the variable SG13G2_KLAYOUT overrides it
+calibre = "calibre"          # SG13G2_CALIBRE
+python = "python3"           # SG13G2_PYTHON; it starts Calibre
+pdf_viewer = "evince"        # SG13G2_PDFVIEWER
+results = "sg13g2_run"       # below the folder in which Virtuoso was started
+grid = 5e-9                  # m, for "values on the grid"
+rules_pdf = "doc/SG13G2_os_layout_rules.pdf"
+process_pdf = "doc/SG13G2_os_process_spec.pdf"
+pvt = { temperatures = "-40 27 125", variable = "vdd", values = "1.08 1.2 1.32" }      # what the form for the PVT corners proposes
