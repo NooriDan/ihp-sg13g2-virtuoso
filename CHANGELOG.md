@@ -2,7 +2,30 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
-## Unreleased
+## [0.1.1] - 2027-01-01
+
+### Added
+
+- Optional libraries `sg13g2_stdcell`, `sg13g2_io` and `sg13g2_sram`: IHP's 84 standard cells, 22 I/O cells and
+  30 SRAMs with symbol, schematic, layout, abstract and Verilog views (`make cells`, [Cells](docs/cells.md)).
+- *Add fill...* in the menu: fill shapes with IHP's macros, in a cell of their own, and the density of each layer before
+  and after ([Fill](docs/fill.md)).
+- Recordings of a PLL designed with the library, of the installation, and from DRC to the simulation after layout.
+
+### Changed
+
+- The LVS dialog takes the layout view of the window it is opened from.
+- Extraction asks Calibre only for what it needs, in a list of its own (`[pex.query]` in `config/calibre.toml`), written to
+  the folder `quantus_in` of an LVS run.
+
+### Fixed
+
+- The menu shows its messages: after DRC, LVS and every other command the window with the result did not appear, only an
+  error in the main window of Virtuoso. `make menu` now looks for these windows.
+- The option for density rules in the DRC dialog had no effect with KLayout, because IHP keeps them in a deck of their own;
+  now that deck runs too.
+- `SPECTRE_JOBS = 1` runs one Virtuoso or Spectre session at a time in every build and test target.
+- The installation page has the first step, run times and how to start Virtuoso in a container.
 
 ## [0.1.0] - 2027-01-01
 
@@ -14,7 +37,7 @@ First release, tested with the two sets of tools in [Install](docs/install.md#to
 - Spectre models with corners and Monte Carlo statistics, compared with ngspice.
 - DRC and LVS rules for Calibre, converted from IHP's KLayout decks, and extraction with Quantus.
 - A menu in Virtuoso for DRC and LVS with KLayout or Calibre, GDS and CDL export, and simulation corners.
-- Two examples: a ring oscillator, and a five-transistor amplifier with its test benches in ADE Assembler, taken from
+- Two examples: a ring oscillator, and a 5T OTA with its test benches in ADE Assembler, taken from
   the drawing to the simulation after layout (`make ota`).
 - MIT License, with the exceptions in [NOTICE](NOTICE).
 
@@ -27,4 +50,5 @@ These concern copies built from the source tree before v0.1.0.
 - The library loads its `display.drf` itself when the project has none, instead of showing "undefined packets".
 - Symbols: the name and the parameters of a device no longer lie on a wire that leaves to the right.
 
+[0.1.1]: https://github.com/NooriDan/ihp-sg13g2-virtuoso/releases/tag/v0.1.1
 [0.1.0]: https://github.com/NooriDan/ihp-sg13g2-virtuoso/releases/tag/v0.1.0

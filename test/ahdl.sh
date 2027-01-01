@@ -1,6 +1,6 @@
 #!/bin/sh
 # make ahdl: puts the compiled Verilog-A into the library (models/ahdl), then uses it from a copy in another place with read-only files, as a
-# Perforce workspace has them: nothing may be compiled there, and every current must be the same as when compiled afresh. Two licences.
+# Perforce workspace has them: nothing may be compiled there, and every current must be the same as when compiled afresh. Two licences, or one after the other with SPECTRE_JOBS = 1.
 # Spectre rejects a compiled file whose time has changed (copy with cp -p; in Perforce the file type modifier +m) and a folder it may not write
 # to (it makes a lock there). It then compiles again, which takes a minute and gives the same result.
 . test/common.sh; M=$B/$LIB/models; A=$W/run/ahdl; D=$B/spec/lvsall.scs; need "$D" "make netlist"
@@ -13,8 +13,8 @@ source $CADENCE_ENV
 setenv CDS_AHDL_REUSE_LIB NO
 set ship = "-ahdlshipdbdir=$M/ahdl -ahdlshipdbmode=create_or_update"
 # the slowest module by itself; the netlist then takes it from the folder or compiles it too
-sh -c "cd $A/nqs; timeout 200 spectre -64 -va,compileall \$ship a.scs =log a.log" &
-sh -c "cd $A/one; timeout 200 spectre -64 \$ship a.scs -raw a.raw -format nutascii =log a.log" &
+sh -c "cd $A/nqs; timeout 200 spectre -64 -va,compileall \$ship a.scs =log a.log" $TOGETHER
+sh -c "cd $A/one; timeout 200 spectre -64 \$ship a.scs -raw a.raw -format nutascii =log a.log" $TOGETHER
 wait
 cp -rp $M/. $A/lib/models; find $A/lib -type f | xargs chmod a-w; cd $A/two
 setenv SPECTRE_DEFAULTS "-ahdlshipdbdir=$A/lib/models/ahdl"

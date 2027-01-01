@@ -1,0 +1,243 @@
+# The cell libraries: IHP's standard cells, input/output cells and static memories as Virtuoso libraries beside SG13G2 (make cells).
+# Paths are below the checkout of the IHP Open PDK. Cell and pin names are IHP's. The files named under [library.*.files] are copied into <library>/ihp-files/.
+
+[library.sg13g2_stdcell]
+title = "standard cells"
+cdl = "ihp-sg13g2/libs.ref/sg13g2_stdcell/cdl/*.cdl"
+gds = "ihp-sg13g2/libs.ref/sg13g2_stdcell/gds/*.gds"
+lef = "ihp-sg13g2/libs.ref/sg13g2_stdcell/lef/sg13g2_stdcell.lef"
+verilog = "ihp-sg13g2/libs.ref/sg13g2_stdcell/verilog/*.v"
+drawings = "ihp-sg13g2/libs.ref/sg13g2_stdcell/sch/xschem"
+cells = "^sg13g2_"
+trial = ["sg13g2_inv_1", "sg13g2_dfrbp_1", "sg13g2_fill_1"]                  # make cells TRIAL=1: only these cells and what they need
+[library.sg13g2_stdcell.files]
+lef = "ihp-sg13g2/libs.ref/sg13g2_stdcell/lef/*.lef"
+lib = "ihp-sg13g2/libs.ref/sg13g2_stdcell/lib/*.lib"
+verilog = "ihp-sg13g2/libs.ref/sg13g2_stdcell/verilog/*.v"
+cdl = "ihp-sg13g2/libs.ref/sg13g2_stdcell/cdl/*.cdl"
+doc = "ihp-sg13g2/libs.ref/sg13g2_stdcell/doc/*"
+# IHP's drawing of these two cells misses some devices of its CDL netlist (the scan input); the drawing of the other strength has them
+[[library.sg13g2_stdcell.differences]]
+what = ["sg13g2_sdfbbp_1", "LEF directions"]
+why = "IHP's LEF file calls VDD and VSS of this cell inputs, its netlist and its Verilog inout"
+[library.sg13g2_stdcell.drawing_of]
+sg13g2_sdfrbpq_1 = "sg13g2_sdfrbpq_2"
+sg13g2_sdfrbp_2 = "sg13g2_sdfrbp_1"
+
+[library.sg13g2_io]
+title = "input/output cells"
+cdl = "ihp-sg13g2/libs.ref/sg13g2_io/cdl/*.cdl"
+gds = "ihp-sg13g2/libs.ref/sg13g2_io/gds/*.gds"
+lef = "ihp-sg13g2/libs.ref/sg13g2_io/lef/sg13g2_io.lef"
+verilog = "ihp-sg13g2/libs.ref/sg13g2_io/verilog/*.v"
+drawings = "ihp-sg13g2/libs.ref/sg13g2_io/sch/xschem"
+symbols = "ihp-sg13g2/libs.ref/sg13g2_io/sym/xschem"                          # the symbols of the sub-blocks; the pads get their own
+cells = "^sg13g2_(IOPad|Filler|Corner)"                                     # the rest are sub-blocks of these
+trial = ["sg13g2_IOPadInOut4mA", "sg13g2_IOPadVdd", "sg13g2_Corner"]
+# LVS. No pad matches in the strict comparison, neither here nor in IHP's own files with IHP's own deck; the second comparison leaves out what causes it
+[library.sg13g2_io.lvs_second]
+rules = ["LVS FILTER ptap1 OPEN", "LVS IGNORE PORTS YES", "VIRTUAL CONNECT NAME iovdd iovss"]
+why = "IHP's netlist gives the substrate contacts as squares and not all of them, the layout has rings; the rails iovdd and iovss of one pad are in two pieces, which join only in the ring of pads; the pieces have no label of their own. So substrate contacts are not compared, the pieces with one label count as one net, and ports are left out"
+[[library.sg13g2_io.lvs_explained]]
+cells = ["sg13g2_IOPadAnalog"]
+# these lines of Calibre's report and no others; the numbers of nets and placements are left out
+calibre = [
+  'Error: Connectivity errors.',
+  'INCORRECT NETS',
+  '1 Net sub!',
+  '--- 6 Connections On This Net --- --- 7 Connections On This Net ---',
+  '** missing connection ** XI0/XRR0:SUB',
+  '2 Net iovdd iovdd',
+  '--- 7 Connections On This Net --- --- 6 Connections On This Net ---',
+  'X/X0(66.305,68.180):SUB ** missing connection **',
+]
+why = "one connection differs in IHP's own files: the body of the gate resistor of the clamp to iovdd (rppd, 0.5 x 12.9 um) lies in the n-well at iovdd, the netlist says sub!"
+[library.sg13g2_io.files]
+lef = "ihp-sg13g2/libs.ref/sg13g2_io/lef/*.lef"
+lib = "ihp-sg13g2/libs.ref/sg13g2_io/lib/*.lib"
+verilog = "ihp-sg13g2/libs.ref/sg13g2_io/verilog/*.v"
+cdl = "ihp-sg13g2/libs.ref/sg13g2_io/cdl/*.cdl"
+doc = "ihp-sg13g2/libs.ref/sg13g2_io/doc/*"
+
+[library.sg13g2_sram]
+title = "static memories"
+cdl = "ihp-sg13g2/libs.ref/sg13g2_sram/cdl/*.cdl"
+gds = "ihp-sg13g2/libs.ref/sg13g2_sram/gds/*.gds"
+lef = "ihp-sg13g2/libs.ref/sg13g2_sram/lef/*.lef"
+verilog = "ihp-sg13g2/libs.ref/sg13g2_sram/verilog/*.v"
+cells = "^RM_IHPSG13_[12]P_\\d+x\\d+_c\\d(_bm_bist)?$"
+trial = ["RM_IHPSG13_1P_64x16_c2"]
+# IHP writes one file for each memory, and the same sub-block under a name of its own in each. Taken out of the name, equal blocks are kept once;
+# blocks that share a name and differ get the size of the memory at the end
+common_name = ["^(RM_IHPSG13_)\\d+x\\d+_c\\d_(?:bm_bist_)?([12]P_)", "\\1\\2"]
+size_tag = "\\d+x\\d+_c\\d(?:_bm_bist)?$"
+# layout cells that only hold a via or a marker: drawn into the cell that uses them
+dissolve = "^(via|VIA_|lvsres_|M\\d_(M\\d|GatPoly|Activ)_)"
+ignored_layers = ["235/4"]                                                   # 13 shapes in one sub-block of one memory, on a layer that IHP's layer table does not have
+overhang = 2.0                                                              # um, how far the shapes of a memory reach beyond its LEF outline
+# LVS: the smallest memory of each kind. IHP marks wire pieces as resistors to tell the nets on both sides apart; its netlist calls them lvsres, 0.26 um wide, its KLayout
+# deck finds res_metal1, 2 and 3 with the width of the wire, 0.2 um. So the check takes them as plain wire on both sides: these layers are left out
+without_resistors = ["8/29", "10/29", "30/29", "50/29"]
+lvs = ["RM_IHPSG13_1P_64x16_c2", "RM_IHPSG13_2P_64x32_c2"]
+drc = ["RM_IHPSG13_1P_64x16_c2", "RM_IHPSG13_2P_64x32_c2"]
+[[library.sg13g2_sram.differences]]
+what = ["RM_IHPSG13_1P_2048x32_c2_bm_bist", "layout size"]
+why = "the outline in IHP's GDS file begins 0.225 um below the one in its LEF file"
+[[library.sg13g2_sram.differences]]
+what = ["RM_IHPSG13_1P_512x32_c2_bm_bist", "layout size"]
+why = "the outline in IHP's GDS file begins 0.225 um below the one in its LEF file"
+[[library.sg13g2_sram.differences]]
+what = ["RM_IHPSG13_1P_64x16_c2", "layout size"]
+why = "the outline in IHP's GDS file begins 0.225 um below the one in its LEF file"
+[[library.sg13g2_sram.differences]]
+what = ["RM_IHPSG13_2P_64x22_c2_bm_bist", "layout size"]
+why = "the outline in IHP's GDS file begins 0.225 um below the one in its LEF file"
+[[library.sg13g2_sram.lvs_explained]]
+cells = ["RM_IHPSG13_.*"]
+why = "only the KLayout deck does not match, and not on IHP's own files either: it compares block by block, and blocks of the layout that hold shared transistors, such as the bit cell, are not blocks of its extracted netlist; Calibre matches the whole memory, and has to"
+[library.sg13g2_sram.files]
+lef = "ihp-sg13g2/libs.ref/sg13g2_sram/lef/*.lef"
+lib = "ihp-sg13g2/libs.ref/sg13g2_sram/lib/*.lib"
+verilog = "ihp-sg13g2/libs.ref/sg13g2_sram/verilog/*.v"
+cdl = "ihp-sg13g2/libs.ref/sg13g2_sram/cdl/*.cdl"
+doc = "ihp-sg13g2/libs.ref/sg13g2_sram/doc/*"
+
+# ---- symbols of the standard cells: family = the name without sg13g2_ and without the strength. cells/draw.py holds the shapes
+[symbol]
+and2 = { shape = "gate", kind = "and", inverted = false }
+and3 = { shape = "gate", kind = "and", inverted = false }
+and4 = { shape = "gate", kind = "and", inverted = false }
+nand2 = { shape = "gate", kind = "and", inverted = true }
+nand2b = { shape = "gate", kind = "and", inverted = true }
+nand3 = { shape = "gate", kind = "and", inverted = true }
+nand3b = { shape = "gate", kind = "and", inverted = true }
+nand4 = { shape = "gate", kind = "and", inverted = true }
+or2 = { shape = "gate", kind = "or", inverted = false }
+or3 = { shape = "gate", kind = "or", inverted = false }
+or4 = { shape = "gate", kind = "or", inverted = false }
+nor2 = { shape = "gate", kind = "or", inverted = true }
+nor2b = { shape = "gate", kind = "or", inverted = true }
+nor3 = { shape = "gate", kind = "or", inverted = true }
+nor4 = { shape = "gate", kind = "or", inverted = true }
+xor2 = { shape = "gate", kind = "xor", inverted = false }
+xnor2 = { shape = "gate", kind = "xor", inverted = true }
+a21o = { shape = "two_stage", legs = [["A1", "A2"], ["B1"]], second = "or", inverted = false }
+a21oi = { shape = "two_stage", legs = [["A1", "A2"], ["B1"]], second = "or", inverted = true }
+a22oi = { shape = "two_stage", legs = [["A1", "A2"], ["B1", "B2"]], second = "or", inverted = true }
+a221oi = { shape = "two_stage", legs = [["A1", "A2"], ["B1", "B2"], ["C1"]], second = "or", inverted = true }
+o21ai = { shape = "two_stage", legs = [["A1", "A2"], ["B1"]], second = "and", inverted = true }
+inv = { shape = "buffer", inverted = true }
+buf = { shape = "buffer", inverted = false }
+einvn = { shape = "buffer", inverted = true, inputs = ["A"], enable = "TE_B" }
+ebufn = { shape = "buffer", inverted = false, inputs = ["A"], enable = "TE_B" }
+dlygate4sd1 = { shape = "delay", label = "sd1" }
+dlygate4sd2 = { shape = "delay", label = "sd2" }
+dlygate4sd3 = { shape = "delay", label = "sd3" }
+mux2 = { shape = "mux", data = ["A0", "A1"], select = ["S"] }
+mux4 = { shape = "mux", data = ["A0", "A1", "A2", "A3"], select = ["S0", "S1"] }
+dfrbp = { shape = "register", inputs = ["D"], clock = "CLK", clear = "RESET_B" }
+dfrbpq = { shape = "register", inputs = ["D"], clock = "CLK", clear = "RESET_B" }
+sdfrbp = { shape = "register", inputs = ["D", "SCD", "SCE"], clock = "CLK", clear = "RESET_B" }
+sdfrbpq = { shape = "register", inputs = ["D", "SCD", "SCE"], clock = "CLK", clear = "RESET_B" }
+sdfbbp = { shape = "register", inputs = ["D", "SCD", "SCE"], clock = "CLK", clear = "RESET_B", preset = "SET_B" }
+dlhq = { shape = "register", inputs = ["D"], clock = "GATE", title = "latch" }
+dlhr = { shape = "register", inputs = ["D"], clock = "GATE", clear = "RESET_B", title = "latch" }
+dlhrq = { shape = "register", inputs = ["D"], clock = "GATE", clear = "RESET_B", title = "latch" }
+dllr = { shape = "register", inputs = ["D"], clock = "GATE_N", clear = "RESET_B", title = "latch" }
+dllrq = { shape = "register", inputs = ["D"], clock = "GATE_N", clear = "RESET_B", title = "latch" }
+lgcp = { shape = "register", inputs = ["GATE"], clock = "CLK", title = "clock gate", width = 1.0 }
+slgcp = { shape = "register", inputs = ["GATE", "SCE"], clock = "CLK", title = "clock gate", width = 1.0 }
+tiehi = { shape = "constant", value = "1" }
+tielo = { shape = "constant", value = "0" }
+decap = { shape = "capacitor" }
+fill = { shape = "filler" }
+antennanp = { shape = "antenna" }
+sighold = { shape = "keeper" }
+
+# ---- symbols of the pads: way = in, out, tri, both, plain (no circuit) or supply; core = the pins on the side of the core
+[pad]
+sg13g2_IOPadIn = { way = "in", core = ["p2c"] }
+sg13g2_IOPadOut4mA = { way = "out", core = ["c2p"], label = "4 mA" }
+sg13g2_IOPadOut16mA = { way = "out", core = ["c2p"], label = "16 mA" }
+sg13g2_IOPadOut30mA = { way = "out", core = ["c2p"], label = "30 mA" }
+sg13g2_IOPadTriOut4mA = { way = "tri", core = ["c2p", "c2p_en"], label = "4 mA" }
+sg13g2_IOPadTriOut16mA = { way = "tri", core = ["c2p", "c2p_en"], label = "16 mA" }
+sg13g2_IOPadTriOut30mA = { way = "tri", core = ["c2p", "c2p_en"], label = "30 mA" }
+sg13g2_IOPadInOut4mA = { way = "both", core = ["c2p", "c2p_en", "p2c"], label = "4 mA" }
+sg13g2_IOPadInOut16mA = { way = "both", core = ["c2p", "c2p_en", "p2c"], label = "16 mA" }
+sg13g2_IOPadInOut30mA = { way = "both", core = ["c2p", "c2p_en", "p2c"], label = "30 mA" }
+sg13g2_IOPadAnalog = { way = "plain", core = ["padres"] }
+sg13g2_IOPadVdd = { way = "supply", label = "vdd pad" }
+sg13g2_IOPadVss = { way = "supply", label = "vss pad" }
+sg13g2_IOPadIOVdd = { way = "supply", label = "iovdd pad" }
+sg13g2_IOPadIOVss = { way = "supply", label = "iovss pad" }
+sg13g2_Corner = { way = "supply", label = "corner" }
+sg13g2_Filler200 = { way = "supply", label = "filler, 1 um" }
+sg13g2_Filler400 = { way = "supply", label = "filler, 2 um" }
+sg13g2_Filler1000 = { way = "supply", label = "filler, 5 um" }
+sg13g2_Filler2000 = { way = "supply", label = "filler, 10 um" }
+sg13g2_Filler4000 = { way = "supply", label = "filler, 20 um" }
+sg13g2_Filler10000 = { way = "supply", label = "filler, 50 um" }
+
+# ---- symbols of the memories: which pins stand together, in this order; %s = the port, A or B
+[memory]
+groups = [["%s_CLK", "%s_MEN", "%s_WEN", "%s_REN", "%s_DLY", "%s_ADDR", "%s_DIN", "%s_BM", "%s_DOUT"],
+          ["%s_BIST_EN", "%s_BIST_CLK", "%s_BIST_MEN", "%s_BIST_WEN", "%s_BIST_REN", "%s_BIST_ADDR", "%s_BIST_DIN", "%s_BIST_BM"]]
+outputs = ["%s_DOUT"]
+# the wire pieces that IHP marks as resistors, so that LVS can tell the nets on both sides apart: the model IHP's deck gives them, by metal
+wire_resistor = "lvsres"
+
+# ---- Spectre (make cells-sim): cells from Virtuoso's netlist, typical corner, 27 C. Each step of `steps` lasts `step`; the values are levels of the supply named in
+# levels, x = not driven (a resistor of 10 kOhm to 0.4 of the supply holds the node), and the expected values are read at the end of the step, within `near` of the supply.
+# For the flip-flop c stands for a clock that rises in the middle of the step
+[simulation]
+step = "20n"
+edge = "0.2n"
+near = 0.05
+supplies = { VDD = 1.2, VSS = 0, vdd = 1.2, vss = 0, iovdd = 3.3, iovss = 0, "sub!" = 0 }
+[[simulation.case]]
+cell = "sg13g2_inv_1"
+inputs = ["A"]
+outputs = ["Y"]
+steps = ["0 > 1", "1 > 0", "0 > 1"]
+[[simulation.case]]
+cell = "sg13g2_nand2_1"
+inputs = ["A", "B"]
+outputs = ["Y"]
+steps = ["00 > 1", "01 > 1", "11 > 0", "10 > 1"]
+[[simulation.case]]
+cell = "sg13g2_dfrbp_1"
+inputs = ["RESET_B", "D", "CLK"]
+outputs = ["Q", "Q_N"]
+steps = ["010 > 01", "110 > 01", "11c > 10", "100 > 10", "10c > 01", "11c > 10", "010 > 01"]
+[[simulation.case]]
+cell = "sg13g2_IOPadInOut4mA"
+inputs = ["c2p_en", "c2p"]
+outputs = ["pad", "p2c"]
+levels = { pad = "iovdd" }
+load = { pad = "0.5p", p2c = "20f" }
+steps = ["10 > 00", "11 > 11", "10 > 00", "00 > xx"]
+[[simulation.case]]                 # the pad as an input: the 3.3 V signal comes back at 1.2 V
+cell = "sg13g2_IOPadIn"
+inputs = ["pad"]
+outputs = ["p2c"]
+levels = { pad = "iovdd" }
+load = { p2c = "20f" }
+steps = ["0 > 0", "1 > 1", "0 > 0"]
+# the delay of the inverter against IHP's Liberty file, at values of its table (input slew 20 to 80 % in ns, load in pF); temperature as in the file
+[simulation.delay]
+cell = "sg13g2_inv_1"
+library = "ihp-sg13g2/libs.ref/sg13g2_stdcell/lib/sg13g2_stdcell_typ_1p20V_25C.lib"
+temperature = 25
+vdd = 1.2
+slew = 0.174
+loads = [0.001, 0.0234, 0.039, 0.108]
+limit = 0.15                        # largest relative difference that passes; the file comes from IHP's own characterisation
+# the smallest memory, whole, from its schematic: words are written and read back, hexadecimal; the clock rises in the middle of each period
+[simulation.memory]
+library = "sg13g2_sram"
+cell = "RM_IHPSG13_1P_64x16_c2"
+period = "10n"
+options = "++aps=liberal"            # four minutes for 11000 transistors; Spectre X (+preset=ax) of version 23.1 stops with an internal error in the last read
+high = ["A_DLY", "A_MEN"]
+steps = ["write 5 A5C3", "write 42 3C5A", "read 5 A5C3", "read 42 3C5A"]

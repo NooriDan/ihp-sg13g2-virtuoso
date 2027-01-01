@@ -211,6 +211,33 @@ solver = { c_fs = "-use_field_solver high_accuracy -field_solver_type determinis
 options = "-blocking qrcgate:-0.001,GatPoly,Activ_p,fox"
 ground = "sub!"              # net that takes the capacitance to the substrate
 
+[pex.query]                  # after LVS, Calibre's query server writes what Quantus reads. Each entry is needed, and stands after what it depends on
+folder = "quantus_in"        # in the run folder of LVS
+run = "lvsout"               # Quantus finds the files by this name and their extension
+net_property = 5             # numbers of the properties in the geometry by which Quantus tells nets and devices apart
+device_property = 7
+commands = [                 # {out} = folder/run, {net}, {device} = the numbers above
+  # settings of the geometry: they come before it and its table of layers are written
+  "gds netprop number {net}",                           # without it Quantus rejects the geometry (unrecognizable property)
+  "gds devprop number {device}",                        # the same, for the devices
+  "gds seed property device original",                  # a layer that is both device and pin, such as the MIM plate, needs it: Quantus asks for it
+  "gds write {out}.agf",                                # the shapes Quantus extracts
+  # the netlist of the layout
+  "layout netlist device templates YES",                # Quantus wants the parameter dt= on each device of the next file
+  "layout netlist write {out}_pin_xy.spi",              # devices and the places of their pins
+  "layout nametable write {out}.lnn EXPAND_CELLS",      # Quantus stops without it: names of the layout
+  "port table write {out}.ports",                       # Quantus stops without it: the terminals of the cell
+  "lvs settings report write {out}.lvs_settings",       # how the layers connect: Techgen stops without it
+  # the names of the schematic in the extracted netlist (pex.schematic_names)
+  "net xref write {out}.nxf BOX LNXF",
+  "instance xref write {out}.ixf",
+  # tables that a command prints. They stand last: a response file takes all that is printed until the next one or the end
+  "response file {out}.gds.map",
+  "gds map",                                            # the layer numbers of the geometry; Quantus and pex.py read them
+  "response file {out}.devtab",
+  "device table",                                       # the devices of the LVS rules: Techgen stops without it
+]
+
 [pex.block]                  # device layer = the conductors with no capacitance between them there: the MIM plate lies between the two, its model has the capacitance
 cmim_top = "0.001,Metal5,TopMetal1"
 rfmim_top = "0.001,Metal5,TopMetal1"

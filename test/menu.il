@@ -11,6 +11,8 @@ procedure(mtSetup()
       cv = dbCopyCellView(m "mt" c "layout" "" nil t)
       when(c == "err" dbCreateRect(cv '("Metal2" "drawing") list(3:0 3.1:2)))
       dbSave(cv) dbClose(cv))
+    cv = dbOpenCellViewByType("mt" "clean" "layout" "maskLayout" "w") dbCreateRect(cv '("Metal1" "drawing") list(0:0 1:1)) dbSave(cv) dbClose(cv)
+    cv = dbOpenCellViewByType("mt" "block" "layout" "maskLayout" "w") dbCreateRect(cv '("Metal1" "drawing") list(0:0 60:20)) dbCreateRect(cv '("Metal1" "nofill") list(0:20 20:60)) dbCreateRect(cv '("Metal2" "drawing") list(0:59 60:60)) dbSave(cv) dbClose(cv)
     foreach(c '("good" "bad")
       sc = dbOpenCellViewByType("mt" c "schematic" "schematic" "w")
       i = schCreateInst(sc dbOpenCellViewByType(sgConf->library "sg13_lv_nmos" "symbol" nil "r") "M0" 0:0 "R0")
@@ -23,15 +25,19 @@ procedure(mtSetup()
       tell("check %s %L\n" c schCheck(sc)) dbSave(sc) dbClose(sc))))
 procedure(mtWait(file next @optional (n 60))                 ; until the result window or message is there
   if(isFile(file) || n == 0 then hiRegTimer(next 25) else hiRegTimer(sprintf(nil "mtWait(%L %L %d)" file next n-1) 10)))
-; the messages go to the result file (a message box waits for a click); the last step shows a real one
-procedure(mtQuiet() mtSay = getd('sgmSay)  putd('sgmSay lambda((title text @optional error) tell("message, %s: %s\n" title car(parseString(text "\n"))) t)))
+; every message goes to the result file as well as to its window, which stays open; menu.sh looks for windows with these titles on the screen
+mtCount = 0
+procedure(mtListen() mtSay = getd('sgmSay)  putd('sgmSay lambda((title text @optional error) mtCount = mtCount+1 tell("message, %s: %s\n" title car(parseString(text "\n")))
+  unless(errset(apply(mtSay list(title text error)) t) tell("the window of this message failed: %L nil\n" errset.errset)) t)))
+; until the menu has given more than k messages
+procedure(mtAnswer(k next @optional (n 60)) if(mtCount > k || n == 0 then hiRegTimer(next 15) else hiRegTimer(sprintf(nil "mtAnswer(%d %L %d)" k next n-1) 10)))
 ; an outside program must still run after a while; then it is stopped
 mtBad = nil mtP = nil mtW = nil
 ; the sessions run side by side: the one with Calibre has its place to the right, when the screen is wide enough
 procedure(mtPlace() if(getShellEnvVar("SG_PART") == "calibre" && car(hiGetMaxScreenCoords()) > 2600 list(1300:60 2480:900) list(20:60 1200:900)))
 procedure(mtOpen(name id) mtP = cons(list(name id) mtP))
 procedure(mtOpened() foreach(p mtP tell("%s stays open %L\n" car(p) ipcIsAliveProcess(cadr(p))) when(ipcIsAliveProcess(cadr(p)) ipcKillProcess(cadr(p)))) mtP = nil)
-procedure(mt1() let((w) mtSetup() mtQuiet()
+procedure(mt1() let((w) mtSetup() mtListen()
   tell("library menu in the CIW %L\n" car(setof(x hiGetBannerMenus(hiGetCIWindow()) rexMatchp("sgm" symbolToString(x)))))
   w = geOpen(?lib "mt" ?cell "err" ?view "layout" ?viewType "maskLayout" ?mode "a") hiResizeWindow(w mtPlace())
   tell("menu in the layout window %L\n" car(setof(x hiGetBannerMenus(w) rexMatchp("sgm" symbolToString(x)))))
@@ -59,9 +65,27 @@ procedure(mt5d() let((r) r = mapcar('car sgmReport("sg13g2_run/err/drc.lyrdb")) 
   hiSetCurrentWindow(mtW) tell("gds %L\n" errset(sgmGdsOnly() t) != nil) hiRegTimer("mt5b()" 40)))
 procedure(mt5b() tell("clear %L\n" errset(progn(sgmClear() t) t)) tell("count in the layout %L\n" errset(progn(sgmCount() t) t))
   mtOpen("layout in KLayout" sgmOpenKl(nil nil nil)) hiRegTimer("mt5c()" 80))
-procedure(mt5c() mtShot("k") hiRegTimer("mtOpened()" 10) hiRegTimer("mtEnd()" 25))
+procedure(mt5c() mtShot("k") hiRegTimer("mtOpened()" 10) hiRegTimer("mt5m()" 25))
+; the messages of DRC: a layout without errors, then a run that cannot start
+procedure(mt5m() mtW = geOpen(?lib "mt" ?cell "clean" ?view "layout" ?viewType "maskLayout" ?mode "a") hiSetCurrentWindow(mtW) sgmDrcForm() hiFormDone(sgmDrcF) mtWait("sg13g2_run/clean/drc.lyrdb" "mt5p()"))
+; the density rules are a deck of their own in KLayout: a lone square breaks them
+procedure(mt5p() mtShot("m") hiSetCurrentWindow(mtW) sgmDrcForm() sgmDrcF~>opt~>value = '(nil t nil nil) hiFormDone(sgmDrcF) mtWait("sg13g2_run/clean/drc.lyrdb.density" "mt5q()"))
+procedure(mt5q() let(((r mapcar('car sgmReport("sg13g2_run/clean/drc.lyrdb.density")))) tell("density rules %L\n" r) tell("density marks the lone square %L\n" member("M1.k" r) && member("M2.j" r) && length(mtErr()->e) == length(r)) hiFormCancel(sgmErrF)
+  mtFill("mt5r()")))
+; fill: twice, because the second run writes over the first; the layout that was drawn must stay as it is, and the fill must keep off the metal and off the no-fill area
+mtB = nil
+procedure(mtFill(next) mtB = mtB || geOpen(?lib "mt" ?cell "block" ?view "layout" ?viewType "maskLayout" ?mode "a") hiSetCurrentWindow(mtB) sgmFillForm() hiFormDone(sgmFillF) mtAnswer(mtCount next))
+procedure(mt5r() mtShot("r") tell("fill, first run %L\n" ddGetObj("mt" "block" "layout_filled") && t) mtFill("mt5s()"))
+procedure(mt5s() let((f v d m)
+  f = dbOpenCellViewByType("mt" "block_fill" "layout" nil "r") v = dbOpenCellViewByType("mt" "block" "layout_filled" nil "r") d = dbOpenCellViewByType("mt" "block" "layout" nil "r")
+  tell("fill shapes %L\n" f && length(f~>shapes)) tell("fill shapes only %L\n" f && f~>shapes && !f~>instances && !exists(s f~>shapes s~>purpose != "filler"))
+  tell("the layout has its three shapes %L\n" length(d~>shapes) == 3 && !d~>instances) tell("the view with the fill %L\n" length(v~>shapes) == 3 && v~>instances~>cellName == '("block_fill"))
+  m = setof(s f~>shapes s~>layerName == "Metal1") tell("Metal1 fill %L keeps off metal and no-fill area %L\n" length(m) m && !exists(s m cadar(s~>bBox) < 20.42 || caar(s~>bBox) < 20))
+  m = dbOpenCellViewByType("mt" "clean_fill" "layout" "maskLayout" "w") dbSave(m) dbClose(m)
+  hiSetCurrentWindow(mtW) sgmFillForm() mtShot("q") hiFormDone(sgmFillF) hiRegTimer("mt5n()" 30)))
+procedure(mt5n() setShellEnvVar("SG13G2_KLAYOUT=no_such_klayout") hiSetCurrentWindow(mtW) sgmDrcForm() hiFormDone(sgmDrcF) hiRegTimer("mtEnd()" 60))
 ; the bulk of the lone test transistor carries no label, so pins that one side lacks are accepted
-procedure(mt6() let((w) mtSetup() mtQuiet()
+procedure(mt6() let((w) mtSetup() mtListen()
   w = geOpen(?lib "mt" ?cell "good" ?view "schematic" ?viewType "schematic" ?mode "a") hiSetCurrentWindow(w)
   tell("menu in the schematic window %L\n" car(setof(x hiGetBannerMenus(w) rexMatchp("sgm" symbolToString(x)))))
   tell("lvs form %L\n" errset(sgmLvsForm() t)) sgmLvsF~>ports~>value = t hiFormDone(sgmLvsF) mtWait("sg13g2_run/good/lvs.lvsdb" "mt7()")))
@@ -84,12 +108,14 @@ procedure(mt9() let((s db) mtShot("e")
   tell("corners %L\n" errset(sgmPvt(s '("tt" "ss" "ff") "-40 125" "vdd" "1.08 1.32"))) db = axlGetMainSetupDB(s)
   tell("corners in the set-up %L\n" cadr(axlGetCorners(db))) foreach(c '("tt" "ss" "ff") tell("  %s %L %L\n" c axlGetModelSection(axlGetModel(axlGetCorner(db c) "sg13g2.scs")) mapcar(lambda((v) list(v axlGetVarValue(axlGetVar(axlGetCorner(db c) v)))) '("temperature" "vdd"))))
   maeSaveSetup(?session s) tell("pvt form %L\n" errset(progn(sgmPvtForm() t) t)) hiRegTimer("mtShot(\"g\")" 10) hiRegTimer("mt10()" 25)))
-procedure(mt10() hiFormCancel(sgmPvtF) hiRegTimer("mtEnd()" 25) putd('sgmSay mtSay) sgmAbout())
+procedure(mt10() hiFormCancel(sgmPvtF) hiRegTimer("mtEnd()" 25) sgmAbout())
 ; the About box still waits for its click, and exit() would wait with it: the session ends itself by its process id
-procedure(mtEnd() mtShot("f") tell("end\n") hiRegTimer("system(\"kill $PPID\")" 15))
+procedure(mtEnd() mtShot("f") tell("end\n") hiRegTimer("mtStop()" 15))
+; without the cells that are open for editing: Virtuoso would write a copy of each and a panic.log into the home folder
+procedure(mtStop() foreach(cv dbGetOpenCellViews() when(cv~>mode != "r" dbPurge(cv))) system("kill $PPID"))
 ; Calibre's own menu: its commands DRC and LVS on the amplifier of the example (config/ota.toml), which start Calibre Interactive with the runsets of the library
 procedure(mtCi(kind) let((m) m = mgcCalibreMenuSymbol foreach(x hiGetMenuItems(m) when(rexMatchp(strcat("Run_nm_" kind) symbolToString(x)) evalstring(get(m x)->_itemCallback)))))
-procedure(mtC1() let((w) mtQuiet() load(strcat(getShellEnvVar("SG_OTA") "/ota_conf.il")) w = geOpen(?lib otConf->cell->library ?cell otConf->cell->name ?view "layout" ?viewType "maskLayout" ?mode "r") hiSetCurrentWindow(w) hiResizeWindow(w mtPlace())
+procedure(mtC1() let((w) mtListen() load(strcat(getShellEnvVar("SG_OTA") "/ota_conf.il")) w = geOpen(?lib otConf->cell->library ?cell otConf->cell->name ?view "layout" ?viewType "maskLayout" ?mode "r") hiSetCurrentWindow(w) hiResizeWindow(w mtPlace())
   mtLvs = sprintf(nil "calibre_lvs/%s.lvs.report" otConf->cell->name) mtDrc = sprintf(nil "calibre_drc/%s.drc.summary" otConf->cell->name)
   tell("Calibre menu in the layout window %L\n" car(setof(x hiGetBannerMenus(w) rexMatchp("[cC]alibre" symbolToString(x)))))
   mtCiRun("LVS" mtLvs "mtC2()")))

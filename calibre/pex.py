@@ -19,34 +19,8 @@ def technology(corner):
         quantus(d, [f'Techgen -simulation -multi_cpu {P["threads"]} stack.ict'], 'simulation').wait()
         if not os.path.exists(d + '/qrcTechFile'): raise SystemExit(f'the stack could not be characterised, see {d}/simulation.log')
     return d
-QUERY = """gds netprop number 5
-gds placeprop number 6
-gds devprop number 7
-response file query_output/Design.gds.map
-gds seed property device original
-gds map
-response direct
-gds write query_output/Design.agf
-layout netlist trivial pins YES
-layout netlist empty cells YES
-layout netlist names NONE
-layout netlist primitive device subckts NO
-layout netlist hierarchy AGF
-layout nametable write query_output/Design.lnn EXPAND_CELLS
-layout netlist device templates YES
-layout netlist write query_output/Design_pin_xy.spi
-source hierarchy write query_output/Design.sph
-layout hierarchy write query_output/Design.lph
-net xref write query_output/Design.nxf BOX LNXF
-instance xref write query_output/Design.ixf
-port table write query_output/Design.ports
-port table cells write query_output/Design.ports_cells
-response file query_output/Design.devtab
-device table
-response direct
-lvs settings report write query_output/Design.lvs_settings
-terminate
-"""
+S = P['query']; OUT = f'{S["folder"]}/{S["run"]}'      # what Quantus reads after LVS: folder/run.<extension>
+QUERY = ''.join(c.format(out=OUT, net=S['net_property'], device=S['device_property']) + '\n' for c in S['commands'])
 def contacts(f):
     """the contacts on poly and those on active get a layer each: they differ in resistance, IHP's deck has one layer for both"""
     s = P['split']; t = open(f).read(); a, b = s['poly'], s['active']; new = f'{a} = {s["layer"]} NOT {s["over"]}\n{b} = {s["layer"]} AND {s["over"]}\n'
@@ -54,23 +28,23 @@ def contacts(f):
     if n < 2: raise SystemExit(f'{f}: no connections through {s["layer"]}')
     i = t.index('\nCONNECT ') + 1; open(f, 'w').write(t[:i] + new + t[i:])
 def lvs(folder, gds, top, cdl, export=True):
-    """Calibre LVS of a layout against a CDL netlist; True when they match. export: leaves folder/query_output for the extraction, which can take longer than the LVS"""
-    shutil.rmtree(folder, ignore_errors=True); os.makedirs(folder + '/query_output'); convert('lvs', folder + '/rules.svrf'); contacts(folder + '/rules.svrf')
+    """Calibre LVS of a layout against a CDL netlist; True when they match. export: leaves the folder of [pex.query] for the extraction, which can take longer than the LVS"""
+    shutil.rmtree(folder, ignore_errors=True); os.makedirs(f'{folder}/{S["folder"]}'); convert('lvs', folder + '/rules.svrf'); contacts(folder + '/rules.svrf')
     open(folder + '/src.spi', 'w').write(source.convert(cdl)); open(folder + '/query', 'w').write(QUERY)
     open(folder + '/run.svrf', 'w').write(f'LAYOUT PATH "{gds}"\nLAYOUT PRIMARY "{top}"\nLAYOUT SYSTEM GDSII\nLAYOUT CASE YES\nSOURCE CASE YES\nSOURCE PATH "src.spi"\nSOURCE PRIMARY "{top}"\nSOURCE SYSTEM SPICE\n'
         f'PRECISION 1000\nMASK SVDB DIRECTORY "svdb" QUERY CCI\nLVS REPORT "report"\n{source.statements()}INCLUDE "{folder}/rules.svrf"\n')
     query = f'; calibre -query svdb {top} -query_input query' if export else ''
     calibre(os.path.dirname(folder), {os.path.basename(folder): f"tcsh -fc 'calibre -spice lay.spi -lvs -hier run.svrf{query}'"})
-    f = folder + '/query_output/Design.lvs_settings'
+    f = f'{folder}/{OUT}.lvs_settings'
     if os.path.exists(f): t = open(f).read(); open(f, 'w').write(re.sub(r'(^# (?!SVDB)[^\n]*:\s*)+\Z', '', t, flags=re.M))      # Calibre 2024.4 ends with headings that have nothing below them; Quantus 23.1 crashes on those
     return bool(re.search(r'#\s+CORRECT\s+#', open(folder + '/report').read()))
 def layer_setup():
     s = ''.join(f'pro_layer={k} ext_layer={",".join(v)}\n' for k, v in P['layers'].items())
     return s + ''.join(f'pro_cont={k} ext_cont={v}\n' for k, v in P['contacts'].items())
 def schematic_names(text, query):
-    """an extracted netlist with layout names, in the names of the schematic: by the tables of Calibre in the folder query (nets: Design.nxf, devices: Design.ixf).
+    """an extracted netlist with layout names, in the names of the schematic: by the tables of Calibre in the folder query (nets: <run>.nxf, devices: <run>.ixf).
     Quantus can do this too, but version 21.2 stops there. Nets that LVS made no partner for, such as inside a row of resistors, keep their layout name"""
-    table = lambda f: [l.split() for l in open(f'{query}/Design.{f}') if l[:1] not in '#%' and len(l.split()) > 3]
+    table = lambda f: [l.split() for l in open(f'{query}/{S["run"]}.{f}') if l[:1] not in '#%' and len(l.split()) > 3]
     nets, devices, swapped, more, count = {}, {}, set(), {}, {}
     for w in table('nxf'): nets.setdefault(w[1], w[3])
     T = table('ixf'); first = {}
@@ -105,12 +79,12 @@ def extract(folder, top, types, corner='typ', space='schematic', ground=P['groun
     """{type: netlist file}; types: keys of [pex.types]; space: the names in it, "schematic" or "layout"; ground: the net that takes the capacitance to the substrate"""
     t = f'{folder}/tech_{corner}'; shutil.rmtree(t, ignore_errors=True); shutil.copytree(tech or technology(corner), t, ignore=shutil.ignore_patterns('jobs', '*.log'))
     open(t + '/layer_setup', 'w').write(layer_setup())
-    present = {l.split()[0] for l in open(folder + '/query_output/Design.gds.map') if l.strip()}; block = ''.join(f' -blocking {k}:{v}' for k, v in P['block'].items() if k in present)
-    quantus(t, [f'Techgen -compilation -lvs_query_directory {folder}/query_output -lvs_run_name Design -layer_setup layer_setup -length_units meters {P["options"]}{block}'], 'compilation').wait(); runs = {}
+    present = {l.split()[0] for l in open(f'{folder}/{OUT}.gds.map') if l.strip()}; block = ''.join(f' -blocking {k}:{v}' for k, v in P['block'].items() if k in present)
+    quantus(t, [f'Techgen -compilation -lvs_query_directory {folder}/{S["folder"]} -lvs_run_name {S["run"]} -layer_setup layer_setup -length_units meters {P["options"]}{block}'], 'compilation').wait(); runs = {}
     if not os.path.exists(t + '/RCXspiceINIT'): raise SystemExit(f'Techgen did not finish, see {t}/compilation.log')
     for k in types:
         o = f'{corner}_{k}'
-        open(f'{folder}/{o}.ccl', 'w').write(f'input_db -type calibre -directory_name "{folder}/query_output" -run_name "Design" -layer_map_file "{folder}/query_output/Design.gds.map" -device_property_value 7 -instance_property_value 6 -net_property_value 5\nprocess_technology -technology_directory "{t}"\n'
+        open(f'{folder}/{o}.ccl', 'w').write(f'input_db -type calibre -directory_name "{folder}/{S["folder"]}" -run_name "{S["run"]}" -layer_map_file "{folder}/{OUT}.gds.map" -device_property_value {S["device_property"]} -net_property_value {S["net_property"]}\nprocess_technology -technology_directory "{t}"\n'
             f'extract -selection "all" -type "{P["types"][k]}" {P["solver"].get(k, "")}\ncapacitance -ground_net "{ground}" -decoupling_factor 1.0\nfilter_res -remove_dangling_res false\n'
             f'output_db -type spice -include_parasitic_res_model comment -include_parasitic_cap_model comment\n'
             f'output_setup -directory_name "{folder}" -file_name "{o}.spi" -net_name_space "layout" -temporary_directory_name "{o}_tmp"\nlog_file -file_name "{o}_quantus.log"\n')
@@ -120,7 +94,7 @@ def extract(folder, top, types, corner='typ', space='schematic', ground=P['groun
     for k, f in files.items():
         text = open(f).read() if os.path.exists(f) else ''
         if not re.search(r'(?mi)^\.ends', text): raise SystemExit(f'Quantus wrote no netlist, see {folder}/{corner}_{k}.log')
-        if space == 'schematic': open(f, 'w').write(schematic_names(text, folder + '/query_output'))
+        if space == 'schematic': open(f, 'w').write(schematic_names(text, f'{folder}/{S["folder"]}'))
     return files
 def magic(folder, gds, top):
     """{(net, net): aF} from Magic with IHP's extraction rules: a second opinion that shares nothing with this flow but the published stack"""

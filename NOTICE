@@ -12,10 +12,17 @@ The texts of these licenses are in LICENSES/.
 
 The library that `make` generates is not in this repository. It is a changed version of files of the IHP Open PDK
 (https://github.com/IHP-GmbH/IHP-Open-PDK, Copyright IHP PDK Authors, Apache License 2.0) and contains the files above.
+The optional libraries sg13g2_stdcell, sg13g2_io and sg13g2_sram that `make cells` generates are changed versions of files of
+the same kit (Apache License 2.0): layouts, netlists, LEF and Verilog in the form of Virtuoso, with symbols and some schematics
+drawn by this port. The schematics of the standard cells and of the I/O cells follow the drawings in IHP's Xschem files
+(sch/xschem of each library) of the same kit, and so do the symbols of the blocks inside the I/O cells (sym/xschem).
+Their folders ihp-files hold IHP's files unchanged, with their notices. The fill uses three macros of IHP's
+(klayout/tech/macros), which are copied unchanged into the library SG13G2 under the same license.
 The model sources in its folder models/va keep the licenses stated in them (PSP, mosvar, r3_cmc, Accellera's headers).
 `config/calibre.toml` and `config/kit.toml` quote single lines of IHP's rule decks, which are under the Apache License 2.0.
 Whoever passes the generated library on has to follow all of these licenses.
 
 This is not a product of IHP, and IHP has not checked it. Virtuoso, Spectre and Quantus are products of Cadence Design
-Systems, Calibre is a product of Siemens. Nothing of theirs is included, and nothing from
-IHP's commercial kit or from the kit of another foundry.
+Systems, Calibre is a product of Siemens. The scripts and settings in calibre/ and config/ use the rule and query language
+of Calibre and the command names of Quantus; they were written by us for this project. No file, manual text or sample code of
+these vendors is included, and nothing from IHP's commercial kit or from the kit of another foundry.

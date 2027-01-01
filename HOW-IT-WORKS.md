@@ -2,9 +2,9 @@
 
 `KIND: how it works`
 
-The generators read the files of the IHP Open process design kit (PDK) and write what Cadence and Siemens tools need.
-Virtuoso then builds the library from that, and the tests compare it with IHP's originals. `make lib ahdl` builds it and
-`make install` copies it; the [README](README.md) has all steps.
+The generators read the files of the IHP Open PDK and write what Cadence and Siemens tools need. Virtuoso then builds
+the library from that, and the tests compare it with IHP's originals. `make lib ahdl` builds it and `make install`
+copies it; the [README](README.md) has all steps.
 
 ## Flow
 
@@ -37,6 +37,11 @@ flowchart LR
 | `runtime/libInit.il` | loads the cell code when the library is opened |
 | `runtime/cni.ils`, `runtime/viastack.ils` | what the translated layout cells call, and the one cell written by hand |
 | `runtime/menu.ils`, `runtime/callbacks.il` | the menu, and the parameter and netlist functions |
+| `runtime/fill.py` | runs IHP's fill macros in KLayout and measures the density; the menu calls it |
+| `cells/merge.py`, `cells/generate.py` | read IHP's files of the cell libraries: one GDS file for each library, and the data for symbols, schematics and abstracts |
+| `cells/draw.py`, `cells/symbols.py`, `cells/xschem.py`, `cells/sheet.py` | the shapes of the symbols; IHP's drawings; drawings made from a netlist |
+| `cells/build.il`, `cells/build.sh` | build a library of cells in Virtuoso |
+| `cells/*.py`, the rest | compare the libraries of cells with IHP's files |
 | `calibre/convert.rb`, `calibre/decks.rb` | run IHP's KLayout decks with a recorder and write Calibre rules from the record |
 | `calibre/library.py` | puts the Calibre rules into the library |
 | `calibre/source.py`, `calibre/run.py` | prepare the schematic for Calibre and run it from the menu |
@@ -59,6 +64,7 @@ flowchart LR
 | everything generated | `$WORK`, by default `work/` in this folder |
 | the IHP checkout | `$IHP`, by default `$WORK/upstream` |
 | the library under test, the installed one | `$WORK/run/build/SG13G2`, `$WORK/release/SG13G2` |
+| the libraries of cells, their checks | `$WORK/run/cells/<library>`, `$WORK/run/cells/check/<library>` |
 
 ## Limits
 

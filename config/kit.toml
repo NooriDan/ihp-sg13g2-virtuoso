@@ -35,6 +35,16 @@ to = "klayout/tech/lvs/"
 [[copy]]
 from = "ihp-sg13g2/libs.tech/klayout/tech/sg13g2.lyp"
 to = "klayout/tech/"
+# IHP's macros for the fill, which runtime/fill.py runs
+[[copy]]
+from = "ihp-sg13g2/libs.tech/klayout/tech/macros/sg13g2_filler_ActGatP.lym"
+to = "klayout/tech/macros/"
+[[copy]]
+from = "ihp-sg13g2/libs.tech/klayout/tech/macros/sg13g2_filler_Metal.lym"
+to = "klayout/tech/macros/"
+[[copy]]
+from = "ihp-sg13g2/libs.tech/klayout/tech/macros/sg13g2_filler_TopMetal.lym"
+to = "klayout/tech/macros/"
 [[copy]]
 from = "ihp-sg13g2/libs.tech/klayout/python/sg13g2_pycell_lib/sg13g2_tech_mod.json"
 to = "klayout/python/sg13g2_pycell_lib/"
@@ -66,6 +76,11 @@ new = """pins = lambda { |n| n.each_circuit_top_down.first.each_pin.map { |x| x.
 # make menu: where the button Run is in the window of Calibre Interactive (pixels from its upper left corner)
 [menu_test]
 run_button = [82, 365]
+title = "IHP SG13G2"
+# messages that have to appear in each part, as the start of "title: text"; every message must have a window on the screen
+[menu_test.messages]
+layout = ["DRC: clean has no DRC errors", "fill: [0-9]+ shapes are in block_fill/layout", "fill: clean_fill/layout or clean/layout_filled exists and was not made by the fill", "DRC did not run: KLayout was not found \\(no_such_klayout\\)", "GDS: Written: "]
+schematic = ["LVS: good: layout and schematic match\\.", "LVS: good: layout and schematic match \\(Calibre\\)", "LVS: bad: layout and schematic do NOT match\\.", "LVS: bad: layout and schematic do NOT match \\(Calibre\\)", "about: IHP SG13G2"]
 
 # the texts beside a device symbol, inch
 [symbol_text]

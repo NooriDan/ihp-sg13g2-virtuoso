@@ -13,6 +13,7 @@ setenv SPECTRE_DEFAULTS "-ahdlshipdbdir=$W/run/sim/va"
 timeout ${TIME_LIMIT:?not set: run this with make} virtuoso -nograph -log ./v.log -replay $P/example/run.il < /dev/null >& v.out
 X
    S=$(date +%s); eda "$R/go.csh"; echo "== $r, $(( $(date +%s)-S )) s"; cat $r.txt; errors v.log ) > "$W/run/ex_$r.out" 2>&1 &
+ [ "$TOGETHER" ] || wait                                            # SPECTRE_JOBS = 1: one session after the other
 done; wait
 bad=0; for r in $RUNS; do cat "$W/run/ex_$r.out"; [ -s "$W/run/ex_$r/$r.csv" ] || { echo "no result: $r"; bad=1; }; done
 [ $bad = 0 ] && echo "PASS  example" || { echo "FAIL  example"; exit 1; }

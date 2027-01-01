@@ -68,7 +68,7 @@ for top, cs in (('lvsall', cases), ('spmore', more)):
         o.append(f'h_{name} ({" ".join(ns)}) {call}')
     o += ['o options reltol=1e-6 gmin=1e-15 iabstol=1e-15 save=selected', 'save ' + ' \\\n '.join(sv), 'd dc oppoint=no', f'a ac values=[{X["compare"]["frequency"]:g}]']
     open(f'{R}/{top}.scs', 'w').write('\n'.join(o) + '\n'); decks[top] = (sv, miss, cs)
-cadence(f'cd {R}\n' + ''.join(f'spectre -64 +mt={site("SPECTRE_THREADS", 4)} -ahdlshipdbdir={W}/run/sim/va {t}.scs -raw {t}.raw -format nutascii =log {t}.log > /dev/null &\n' for t in decks) + 'wait', R + '/s.csh')
+cadence(f'cd {R}\necho ' + ' '.join(decks) + f" | tr ' ' '\\n' | xargs -P {site('SPECTRE_JOBS', 3)} '-I@' spectre -64 +mt={site('SPECTRE_THREADS', 4)} -ahdlshipdbdir={W}/run/sim/va @.scs -raw @.raw -format nutascii =log @.log > /dev/null", R + '/s.csh')
 for top, (sv, miss, cs) in decks.items():
     try: r = [{c.key(k): v[0] for k, v in q.items()} for _, q in c.raw(f'{R}/{top}.raw')]
     except Exception: print(top, subprocess.run(f'grep -A2 "ERROR" {R}/{top}.log | head -20', shell=True, capture_output=True, text=True).stdout); fail.append(top); continue

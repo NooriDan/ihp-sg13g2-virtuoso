@@ -9,8 +9,8 @@ export WORK IHP CADENCE_ENV CALIBRE_ENV EDA_SH KLAYOUT_BIN KLAYOUT_EDA TEST_DISP
 PORT := $(CURDIR)
 export PORT
 G := $(WORK)/gen
-CONF = $(filter-out config/calibre.toml config/ota.toml,$(wildcard config/*.toml)) gen/conf.py
-.PHONY: help fetch osdi gen geometry lib layout lvs netlist ahdl sim stat example example-check menu install project calibre pex ota test
+CONF = $(filter-out config/calibre.toml config/ota.toml config/cells.toml,$(wildcard config/*.toml)) gen/conf.py
+.PHONY: help fetch osdi gen geometry lib layout lvs netlist ahdl sim stat example example-check menu install project calibre pex ota test fill cells cells-stdcell cells-io cells-sram cells-check cells-xor cells-netlist cells-pins cells-verilog cells-lvs cells-drc cells-sim
 .DELETE_ON_ERROR:
 
 help:            ## this list
@@ -55,12 +55,41 @@ CORNERS ?=
 pex: lib         ## parasitic extraction: wires of known resistance and capacitance; CORNERS="typ" for some of the corners
 	$(PYTHON) calibre/pex_test.py $(CORNERS)
 OTA ?= sheets layout benches check
+$(WORK)/run/ota/ota.gds: $(WORK)/run/build/.done
+	OTA="sheets layout" bash example/ota.sh
+fill: lib $(WORK)/run/ota/ota.gds  ## fill on the amplifier and on a small chip: DRC, LVS, density; FILL_GDS=, FILL_CELL=, FILL_CDL= for a layout of your own
+	$(PYTHON) test/fill.py
 $(WORK)/run/sim/ng/.spiceinit:   # the models compiled for both simulators, which make sim leaves behind; once is enough
 	$(MAKE) sim
 ota: lib $(WORK)/run/sim/ng/.spiceinit   ## a 5T OTA: drawings, test benches, DRC, LVS, extraction, simulation before and after layout; OTA="sheets" for one step
 	bash example/ota.sh
 test: geometry layout lvs netlist sim  ## everything that proves the port
-install:         ## copy the tested library to $(WORK)/release
-	sh test/install.sh
+# the libraries of cells; config/cells.toml. A stamp for each library and for the files its checks read
+R := $(WORK)/run/cells
+ALL_CELLS = $(addprefix sg13g2_,stdcell io sram)
+cells: cells-stdcell cells-io cells-sram  ## IHP's standard cells, input/output cells and static memories as libraries; TRIAL=1 for a few cells
+cells-stdcell cells-io cells-sram: cells-%: $(R)/.sg13g2_%
+$(R)/.sg13g2_%: $(WORK)/run/build/.done config/cells.toml $(filter-out cells/export.il,$(wildcard cells/*.il)) $(addprefix cells/,build.sh generate.py merge.py read.py draw.py symbols.py xschem.py sheet.py)
+	sh cells/build.sh sg13g2_$* $(if $(TRIAL),,&& touch $@)
+$(R)/check/%/.done: $(R)/.% cells/export.sh cells/export.il
+	sh cells/export.sh $* && touch $@
+CELL_FILES = $(ALL_CELLS:%=$(R)/check/%/.done)
+cells-check: cells-xor cells-netlist cells-pins cells-verilog cells-lvs cells-drc cells-sim  ## everything that proves the libraries of cells
+cells-xor: $(CELL_FILES)  ## their layouts against IHP's GDS files, layer by layer
+	for l in $(ALL_CELLS); do QT_QPA_PLATFORM=offscreen KLAYOUT_HOME=$(WORK)/klhome "$(KLAYOUT)" -b -r cells/xor.py -rd library=$$l -rd gds=$(R)/check/$$l/vir.gds || exit 1; done
+cells-netlist: $(CELL_FILES)  ## their schematics against IHP's netlists: devices, sizes, connections
+	for l in $(ALL_CELLS); do $(PYTHON) cells/netlist.py $$l || exit 1; done
+cells-pins: $(CELL_FILES)  ## pins, directions and size of all views against IHP's LEF and Verilog files
+	for l in $(ALL_CELLS); do $(PYTHON) cells/pins.py $$l || exit 1; done
+cells-verilog: cells  ## their Verilog views with Icarus Verilog
+	for l in $(ALL_CELLS); do $(PYTHON) cells/verilog.py $$l || exit 1; done
+cells-lvs: $(CELL_FILES)  ## LVS of the standard cells, the input/output cells and two memories
+	for l in $(ALL_CELLS); do $(PYTHON) cells/lvs.py $$l || exit 1; done
+cells-drc: $(CELL_FILES)  ## DRC of the standard cells, the input/output cells and two memories
+	for l in $(ALL_CELLS); do $(PYTHON) cells/drc.py $$l || exit 1; done
+cells-sim: $(CELL_FILES)  ## some cells in Spectre: logic, and the delay of an inverter against IHP's Liberty file
+	sh cells/spectre.sh
+install:         ## copy the tested library to $(WORK)/release, and the libraries of cells that are built
+	sh test/install.sh && sh cells/install.sh
 project:         ## a folder to start Virtuoso in, with an empty design library
 	sh test/project.sh

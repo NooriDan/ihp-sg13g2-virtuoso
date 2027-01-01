@@ -7,8 +7,7 @@ How to draw, check, extract and simulate with the library. To build or add it, s
 
 - **Substrate:** devices without a substrate pin use the global net `sub!`. The menu item *Add substrate tie* connects
   it to `gnd!` in the test bench; without a tie it floats. If the substrate net of your chip has another name, set the
-  property `bn` of `rppd`, `rhigh`, `rsil` and `sg13_svaricap` to that name, for example `vss`. Layout versus schematic
-  (LVS) fails otherwise.
+  property `bn` of `rppd`, `rhigh`, `rsil` and `sg13_svaricap` to that name, for example `vss`. LVS fails otherwise.
 - **Transistors with `ng` > 1:** the gate, source and drain fingers are separate. You connect them, as in KLayout.
 - **Parameters:** the dialogs put lengths on the 5 nm grid. Unlike the KLayout dialogs, they do not calculate
   resistance, capacitance or size from each other.
@@ -17,7 +16,7 @@ How to draw, check, extract and simulate with the library. To build or add it, s
 
 ## Check a layout
 
-Open the layout and run the design rule check (DRC) or LVS from one of two menus:
+Open the layout and run DRC or LVS from one of two menus:
 
 | | Calibre menu | IHP SG13G2 menu |
 |---|---|---|
@@ -73,7 +72,7 @@ not in this repository. Digital cells need `rc_fs` too.
 
 ## Simulate
 
-- **Model file:** the Analog Design Environment (ADE) takes `models/sg13g2.scs`, section `tt`, by itself. The sections
+- **Model file:** ADE takes `models/sg13g2.scs`, section `tt`, by itself. The sections
   `tt`, `ss`, `ff`, `sf` and `fs` set all device families together. For another mix, such as fast MOS with slow
   resistors, include the `corner*.scs` files with their own sections.
 - **Monte Carlo:** use section `tt`. It holds the process and mismatch statistics. Without a Monte Carlo analysis it is
@@ -83,7 +82,7 @@ not in this repository. Digital cells need `rc_fs` too.
   missing one.
 - **Operating points:** a transistor is a subcircuit, so its values are at names such as `M0.nsg13_lv_nmos:gm`.
 - **Example:** `make example` in the source tree builds a five-stage ring oscillator and runs a transient, periodic
-  steady state, phase noise, 45 corners of process, voltage and temperature, and Monte Carlo with yield.
+  steady state, phase noise, 45 PVT corners, and Monte Carlo with yield.
 
 ## Next steps
 

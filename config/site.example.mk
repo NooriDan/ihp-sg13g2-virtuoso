@@ -13,7 +13,7 @@ KLAYOUT_EDA ?= klayout
 NGSPICE    ?= ngspice
 OPENVAF    ?= openvaf-r
 PYTHON     ?= python3
-# simulations at a time, threads of each Spectre run (every run takes licences)
+# Virtuoso or Spectre runs at a time (every run takes licences), threads of each Spectre run
 SPECTRE_JOBS ?= 3
 SPECTRE_THREADS ?= 4
 NG_JOBS    ?= 16

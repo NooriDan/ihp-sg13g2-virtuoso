@@ -73,7 +73,7 @@ def pairs(cs, names):
     return r
 def extraction(tech=None):
     """{type: netlist}; its capacitances are compared with Magic, which reads the same drawing with IHP's own extraction rules"""
-    if not os.path.isdir(T + '/lvs/query_output'): pex.lvs(T + '/lvs', GDS, TOP, CDL)
+    if not os.path.isdir(f'{T}/lvs/{pex.S["folder"]}'): pex.lvs(T + '/lvs', GDS, TOP, CDL)
     with ThreadPoolExecutor(2) as ex: q, m = ex.submit(pex.extract, T + '/lvs', TOP, X['types'], X['corner'], 'schematic', O['cell']['ground'], tech), ex.submit(pex.magic, T + '/magic', GDS, TOP); nets, mag = q.result(), m.result()
     for k in X['types']:
         if k not in nets: verdict(False, f'no netlist of the type {k}, see {T}/lvs'); continue

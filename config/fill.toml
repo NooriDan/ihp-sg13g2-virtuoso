@@ -1,0 +1,93 @@
+# Fill: what the menu entry "Add fill..." and runtime/fill.py do. IHP's own macros place the rectangles; here is what they need around a block, and how density is counted.
+cell = "%s_fill"                    # the cell with the fill shapes only; %s = the cell
+view = "layout_filled"              # the view of the cell in which the fill lies over a copy of its layout
+macros = "klayout/tech/macros/sg13g2_filler_%s.lym"
+limits = "klayout/tech/drc/rule_decks/sg13g2_tech_default.json"             # the density limits, by the names below
+window = 800                        # um, the side of the window of the local density rules
+# IHP's macros fill only inside a seal ring. A block without one gets a ring on this layer in the working copy, never in the result: the fill keeps this distance from
+# the edge of the block, half of the widest space that fill needs to other fill (top metals, 3.05 um), so that two filled blocks can stand side by side
+seal = "39/0"
+edge = "39/4"                       # the edge of a chip with a seal ring. Density refers to it, else to the boundary of the cell, else to what is drawn
+margin = 1.55
+# space between the squares of a metal in um; the macros ask for it in a dialog when they run in the KLayout window. These are IHP's own values. Smaller = denser
+[distance]
+distance_m1 = 1.5
+distance_m2 = 1.5
+distance_m3 = 2.0
+distance_m4 = 2.0
+distance_m5 = 2.0
+
+# the groups of the dialog, each one macro of IHP's
+[group]
+ActGatP = "Activ and GatPoly"
+Metal = "Metal1 to Metal5"
+TopMetal = "TopMetal1 and TopMetal2"
+
+# density = (drawn + fill - slits) / area, as in IHP's rule deck density.drc. global and local: names of the smallest and the largest value
+[[layer]]
+name = "Activ"
+group = "ActGatP"
+drawn = ["1/0", "1/20"]
+fill = "1/22"
+global = ["AFil_g", "AFil_g1"]
+local = ["AFil_g2", "AFil_g3"]
+[[layer]]
+name = "GatPoly"
+group = "ActGatP"
+drawn = ["5/0"]
+fill = "5/22"
+global = ["GFil_g", ""]
+[[layer]]
+name = "Metal1"
+group = "Metal"
+drawn = ["8/0"]
+fill = "8/22"
+slit = "8/24"
+global = ["M1_j", "M1_k"]
+local = ["MFil_h", "MFil_k"]
+[[layer]]
+name = "Metal2"
+group = "Metal"
+drawn = ["10/0"]
+fill = "10/22"
+slit = "10/24"
+global = ["Mn_j", "Mn_k"]
+local = ["MFil_h", "MFil_k"]
+[[layer]]
+name = "Metal3"
+group = "Metal"
+drawn = ["30/0"]
+fill = "30/22"
+slit = "30/24"
+global = ["Mn_j", "Mn_k"]
+local = ["MFil_h", "MFil_k"]
+[[layer]]
+name = "Metal4"
+group = "Metal"
+drawn = ["50/0"]
+fill = "50/22"
+slit = "50/24"
+global = ["Mn_j", "Mn_k"]
+local = ["MFil_h", "MFil_k"]
+[[layer]]
+name = "Metal5"
+group = "Metal"
+drawn = ["67/0"]
+fill = "67/22"
+slit = "67/24"
+global = ["Mn_j", "Mn_k"]
+local = ["MFil_h", "MFil_k"]
+[[layer]]
+name = "TopMetal1"
+group = "TopMetal"
+drawn = ["126/0"]
+fill = "126/22"
+slit = "126/24"
+global = ["TM1_c", "TM1_d"]
+[[layer]]
+name = "TopMetal2"
+group = "TopMetal"
+drawn = ["134/0"]
+fill = "134/22"
+slit = "134/24"
+global = ["TM2_c", "TM2_d"]

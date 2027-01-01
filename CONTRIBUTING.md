@@ -19,6 +19,8 @@ and the versions of your tools. For a wrong result, add the smallest cell or net
    | rule conversion | `make calibre` |
    | extraction | `make pex ota` |
    | the menu | `make menu` |
+   | the fill | `make fill menu` |
+   | the libraries of cells | `make cells-check` |
 
 4. Add a test case when you fix a fault, so that it fails without your change.
 5. Add one line under *Unreleased* in [CHANGELOG.md](CHANGELOG.md), and change the document that describes the
@@ -29,7 +31,7 @@ The maintainer reviews and merges. If you have no license for one of the tools, 
 
 ## What must not go in
 
-- files or values from a kit under a non-disclosure agreement; that includes IHP's own Cadence kit
+- files or values from a kit under an NDA; that includes IHP's own Cadence kit
 - files, manuals or example code of Cadence, Siemens or another tool vendor
 - files with your license servers, host names or paths; they belong in `config/site.mk`, which Git ignores
 

@@ -1,18 +1,17 @@
 # Verification
 
 This page lists what was compared with IHP's kit, the results, and what the library does not cover. The reference is
-always the IHP Open process design kit (PDK) at the commit in `config/kit.toml`. **Nothing here was compared with
-measured silicon.**
+always the IHP Open PDK at the commit in `config/kit.toml`. **Nothing here was compared with measured silicon.**
 
 ## Layout, netlist, design rules and extraction
 
 | check | result |
 |---|---|
 | layout of 229 variants of the parameterised cells, layer by layer | 228 identical; one differs by less than 2 nm |
-| layout versus schematic (LVS) of 194 cells with KLayout | 150 match; the other 44 fail with IHP's own layouts too |
+| LVS of 194 cells with KLayout | 150 match; the other 44 fail with IHP's own layouts too |
 | Calibre LVS of the same cells | same verdict for 188 |
 | Calibre LVS of 25 wrong schematics | 25 found |
-| Calibre design rule check (DRC), four decks, 120 layouts | same places marked, or a reason in `config/calibre.toml` |
+| Calibre DRC, four decks, 120 layouts | same places marked, or a reason in `config/calibre.toml` |
 | extracted resistance and capacitance per area, corners typ, min, max | within 0.1 % of IHP's layer stack |
 | wires of an amplifier, Quantus against Magic | total capacitance 2.6 % lower with Quantus; Magic uses simpler formulas |
 
@@ -28,8 +27,12 @@ measured silicon.**
 
 ## Example amplifier
 
-`make ota` draws a five-transistor amplifier (OTA) of 11.0 x 16.7 µm, checks it with Calibre and KLayout, extracts it and
-simulates it. Typical corner, 27 °C, 100 fF load:
+![Recording: DRC, LVS, extraction and simulation of the example amplifier](images/verify.webp)
+
+The recording is put together from real runs, without the waits and with a drawn pointer.
+
+`make ota` draws a 5T OTA of 11.0 x 16.7 µm, checks it with Calibre and KLayout, extracts it and simulates it. Typical
+corner, 27 °C, 100 fF load:
 
 | quantity | schematic | after extraction (`rc_fs`) |
 |---|---|---|
@@ -63,7 +66,7 @@ The 23 cases that agree in part:
 | 7 | AC, not verified | bipolar transistors with self-heating: ngspice's AC contradicts the slope of its own DC curve |
 | 2 | transient, differs by up to 3e-2 | `pnpMPA`: ngspice's base resistance follows the capacitive current |
 | 1 | transient, differs by a factor of 12 | `npn13G2v` with four emitters, in saturation: ngspice does not converge to one result |
-| 2 | AC, differs by 7e-3 | the diodes for electrostatic discharge (ESD): ngspice's AC contradicts the slope of its own DC curve |
+| 2 | AC, differs by 7e-3 | the ESD diodes: ngspice's AC contradicts the slope of its own DC curve |
 
 - **The 11 cases** are bipolar transistors in saturation or reverse, and `isolbox`. The same happens in one or two of
   the 7 runs of three more cases, two long high-voltage MOS transistors and one `npn13G2l`. Those three count as
@@ -94,14 +97,18 @@ From the ngspice models:
   spread.
 - **Diodes:** Spectre has no model equal to ngspice's. `gen/sg13g2_diode.va` is one.
 
+## Cell libraries and fill
+
+- **Standard cells, I/O cells and memories:** [the comparison with IHP's files](cells.md#how-they-compare-with-ihps-files)
+  has the numbers, and the cells that fail a check in IHP's own files too.
+- **Fill:** [what was checked](fill.md#what-was-checked).
+
 ## Limits
 
 The library does not have:
 
 - a model for the inductors, or statistics for the antenna diodes; IHP's kit has none
 - rules for Siemens' extraction tools (Calibre PEX, xACT) or Cadence's checkers (PVS, Pegasus)
-- metal fill
-- standard cells, input/output cells and static memory
 - calculation of resistance, capacitance or size in the device dialogs
 - evaluation of `pPar()` expressions in the netlist for LVS; the netlist contains them unchanged
 
@@ -109,6 +116,7 @@ Not covered by a test:
 
 - the drawing of the symbols; their pins, parameters and netlists are tested
 - the shapes of the 8 vias; the test only creates them
+- design rules and LVS of 28 of the 30 memories; [their layouts are IHP's](cells.md#how-they-compare-with-ihps-files)
 - layout differences below 2 nm, which the comparison accepts
 
 ## Run the tests
@@ -122,6 +130,8 @@ Not covered by a test:
 | `make netlist` | 191 netlisted devices against instances written by hand; no difference |
 | `make sim`, `make stat` | models against ngspice; noise, Monte Carlo, statistics, a ring oscillator |
 | `make example example-check` | the ring oscillator in ADE Assembler against ngspice: 45 corners within 0.05 % |
-| `make menu` | every item of the menu and the Calibre menu, in real Virtuoso windows |
+| `make menu` | every item of the menu and the Calibre menu, in real Virtuoso windows, and that each message appears in a window |
 | `make calibre` | Calibre DRC and LVS against KLayout |
+| `make fill` | fill on the amplifier and on a small chip: DRC, density and LVS |
+| `make cells-check` | the libraries of standard cells, I/O cells and memories, in seven checks |
 | `make pex`, `make ota` | extraction; an amplifier from the drawing to the simulation after layout |

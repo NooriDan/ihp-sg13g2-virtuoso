@@ -1,6 +1,6 @@
 # Install
 
-Build the Virtuoso library `SG13G2` from the IHP Open process design kit (PDK) and install it on your machine.
+Build the Virtuoso library `SG13G2` from the IHP Open PDK and install it on your machine.
 
 ## Before you begin
 
@@ -16,6 +16,7 @@ You need Linux and these programs. The last column says which targets need them.
 | OpenVAF reloaded (`openvaf-r`) | a current build; it needs glibc 2.38 | `make test`, `make sim`, `make stat`, `make example-check`, `make ota` |
 | Calibre | see [Tool versions](#tool-versions) | `make calibre`, `make menu`, `make pex`, `make ota` |
 | Quantus | see [Tool versions](#tool-versions) | `make pex`, `make ota` |
+| Icarus Verilog | any; without it the check is left out | `make cells-verilog` |
 | Magic | built with Tcl, 8.3.617 or newer | `make ota` |
 | python-xlib; Xvfb, xauth and mcookie | the last three only when `TEST_DISPLAY` is empty | `make menu` |
 
@@ -37,6 +38,26 @@ The port was tested with these two sets.
 
 ## Build and install
 
+![Recording: the seven steps, from the clone to a transistor in Virtuoso](images/install.webp)
+
+The recording shows version 0.1.0, without the waits.
+
+Get the source and go into its folder. Run every command of this page there.
+
+```sh
+git clone https://github.com/NooriDan/ihp-sg13g2-virtuoso.git
+cd ihp-sg13g2-virtuoso
+```
+
+These are rough times, measured on one machine with one Virtuoso or Spectre run at a time:
+
+| step | time |
+|---|---|
+| `make fetch` | 1 to 2 minutes, depending on the network |
+| `make lib ahdl` | 6 minutes |
+| `make layout`, the first part of `make test` | 10 seconds |
+| `make install`, `make project` | below 10 seconds each |
+
 1. Tell the scripts where your tools are.
 
    ```sh
@@ -44,7 +65,8 @@ The port was tested with these two sets.
    ```
 
    Edit `config/site.mk`. Every setting has a comment. `CADENCE_ENV` names a csh file that puts Virtuoso and Spectre on
-   the path. Raise `SPECTRE_JOBS` if the machine has cores to spare; every run takes licenses.
+   the path. `SPECTRE_JOBS` is how many Virtuoso or Spectre runs may work at the same time, and every run takes
+   licenses: set it to 1 if licenses are few.
 
 2. Get the IHP Open PDK at the tested commit, which is set in `config/kit.toml`.
 
@@ -58,7 +80,7 @@ The port was tested with these two sets.
    make lib ahdl
    ```
 
-4. Compare the result with IHP's kit: layouts, layout versus schematic (LVS), netlists and models.
+4. Compare the result with IHP's kit: layouts, LVS, netlists and models.
 
    ```sh
    make test
@@ -85,7 +107,19 @@ The port was tested with these two sets.
    cd work/project && tcsh -c 'source kit.sg13g2.csh; virtuoso &'
    ```
 
+   This command needs Virtuoso on this machine. If your tools run in a container or on another machine, so that you
+   changed `EDA_SH` in `config/site.mk`, put the two commands into a csh file and start it the same way. The container
+   must reach your display.
+
+   ```sh
+   cd work/project && printf 'source kit.sg13g2.csh\nvirtuoso\n' > start.csh
+   <your EDA_SH command> start.csh &
+   ```
+
    The Library Manager shows `SG13G2` and your design library. [Use the library](use.md) goes on from here.
+
+The libraries of [standard cells, I/O cells and memories](cells.md) are optional. `make cells` builds them in about 6
+minutes; run it before `make install`, which copies them too.
 
 `make help` lists all targets, and [Verification](verification.md#run-the-tests) says what each test compares.
 
@@ -129,6 +163,7 @@ the file times. When they change, Spectre compiles the Verilog-A again.
 | what you see | cause | what to do |
 |---|---|---|
 | `missing: ... (make lib)` | an earlier step has not run | run the target named in the brackets |
+| `Python package 'psutil' not found!` during `make lib` and `make layout` | IHP's layout cells ask for this optional Python package, to find out which program runs them | nothing: the result is the same without it |
 | `make project` says `... exists; left alone` | the project folder is there already | use it, or move it away |
 | Spectre compiles Verilog-A at every first run | `SPECTRE_DEFAULTS` is not set, or the file times changed | set it as above; copy with `cp -p` |
 | Spectre stops at `sg13g2_inductor` | the kit has no inductor model | [supply your own](use.md#simulate) |

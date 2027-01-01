@@ -5,7 +5,7 @@
 need "$W/release/$LIB/tech.db" "make install"
 mkdir "$Q" && cd "$Q" || exit 1
 { cat "$CADENCE_ENV"; [ ! -f "$CALIBRE_ENV" ] || cat "$CALIBRE_ENV"; echo "setenv CDS_Netlisting_Mode Analog"; echo "setenv SG13G2_KLAYOUT $KLAYOUT_EDA"; echo "setenv SG13G2_CALIBRE $CALIBRE_EDA"; echo "# the folder of the library, for the model files of test benches"; echo "setenv SG13G2_DIR $W/release/$LIB"; echo "# the compiled Verilog-A of the library, so that Spectre does not compile it again"; echo "setenv SPECTRE_DEFAULTS \"-ahdlshipdbdir=$W/release/$LIB/models/ahdl\""; } > kit.sg13g2.csh
-cdslib "$LIB=$W/release/$LIB" > cds.lib; cp "$W/release/$LIB/display.drf" display.drf
+set -- "$LIB=$W/release/$LIB"; for l in $CELL_LIBS; do [ ! -d "$W/release/$l" ] || set -- "$@" "$l=$W/release/$l"; done; cdslib "$@" > cds.lib; cp "$W/release/$LIB/display.drf" display.drf
 cat > .cdsinit <<'X'
 ; the usual Cadence bind keys
 foreach(f '("leBindKeys.il" "schBindKeys.il")

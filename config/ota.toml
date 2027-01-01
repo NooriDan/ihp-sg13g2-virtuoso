@@ -1,4 +1,4 @@
-# The second example: a five-transistor amplifier (OTA) with its bias transistor. From this file `make ota` draws the schematic, the symbol, the layout and three
+# The second example: a 5T OTA with its bias transistor. From this file `make ota` draws the schematic, the symbol, the layout and three
 # test benches with their ADE Assembler set-up. It then checks the layout, extracts it, and simulates it before and after layout.
 [cell]
 library = "ihp_examples_ota"
