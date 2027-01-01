@@ -67,6 +67,15 @@ new = """pins = lambda { |n| n.each_circuit_top_down.first.each_pin.map { |x| x.
 [menu_test]
 run_button = [82, 365]
 
+# the texts beside a device symbol, inch
+[symbol_text]
+name = 0.0625                # height of the instance name
+parameter = 0.05             # height of w, l, ng, ...
+line = 0.07                  # from one line to the next
+terminal = 0.03125           # height of the net names at the pins, off by default
+distance = 0.02              # from the right edge of the symbol
+clear = 0.0125               # above and below a wire that leaves to the right
+
 # the menu in Virtuoso
 [menu]
 klayout = "klayout"          # the variable SG13G2_KLAYOUT overrides it

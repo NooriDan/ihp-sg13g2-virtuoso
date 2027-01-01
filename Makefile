@@ -5,11 +5,11 @@ include config/site.example.mk
 # (the variable KLAYOUT means something else to IHP's PyCells, hence KLAYOUT_BIN)
 KLAYOUT_BIN = $(KLAYOUT)
 unexport KLAYOUT
-export WORK IHP CADENCE_ENV CALIBRE_ENV EDA_SH KLAYOUT_BIN KLAYOUT_EDA TEST_DISPLAY TEST_XAUTHORITY NGSPICE OPENVAF PYTHON SPECTRE_JOBS TIME_LIMIT SPECTRE_THREADS NG_JOBS CELLS QUANTUS_HOME MAGIC CALIBRE_EDA
+export WORK IHP CADENCE_ENV CALIBRE_ENV EDA_SH KLAYOUT_BIN KLAYOUT_EDA TEST_DISPLAY TEST_XAUTHORITY NGSPICE OPENVAF PYTHON SPECTRE_JOBS TIME_LIMIT SPECTRE_THREADS NG_JOBS CELLS QUANTUS_HOME MAGIC CALIBRE_EDA QUEUE OTA
 PORT := $(CURDIR)
 export PORT
 G := $(WORK)/gen
-CONF = $(filter-out config/calibre.toml,$(wildcard config/*.toml)) gen/conf.py
+CONF = $(filter-out config/calibre.toml config/ota.toml,$(wildcard config/*.toml)) gen/conf.py
 .PHONY: help fetch osdi gen geometry lib layout lvs netlist ahdl sim stat example example-check menu install project calibre pex ota test
 .DELETE_ON_ERROR:
 
@@ -54,7 +54,10 @@ calibre: lvs     ## Calibre DRC and LVS against IHP's KLayout decks
 CORNERS ?=
 pex: lib         ## parasitic extraction: wires of known resistance and capacitance; CORNERS="typ" for some of the corners
 	$(PYTHON) calibre/pex_test.py $(CORNERS)
-ota: lib sim     ## a 5T OTA: DRC, LVS, extraction, simulation before and after layout
+OTA ?= sheets layout benches check
+$(WORK)/run/sim/ng/.spiceinit:   # the models compiled for both simulators, which make sim leaves behind; once is enough
+	$(MAKE) sim
+ota: lib $(WORK)/run/sim/ng/.spiceinit   ## a 5T OTA: drawings, test benches, DRC, LVS, extraction, simulation before and after layout; OTA="sheets" for one step
 	bash example/ota.sh
 test: geometry layout lvs netlist sim  ## everything that proves the port
 install:         ## copy the tested library to $(WORK)/release

@@ -19,6 +19,8 @@ SPECTRE_THREADS ?= 4
 NG_JOBS    ?= 16
 # s, the longest a single Virtuoso session of build or example may take before it counts as hung
 TIME_LIMIT ?= 1200
+# a command in front of every Virtuoso session of `make ota` that waits for its turn, where licences are few: flock /some/file
+QUEUE      ?=
 # where the window tests run: a display people can watch, such as :1, with its authority file; empty = a hidden one
 TEST_DISPLAY ?=
 TEST_XAUTHORITY ?=

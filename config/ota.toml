@@ -1,39 +1,208 @@
-# The second example: a five-transistor amplifier (OTA) with its bias transistor, drawn as schematic and layout from this table, then checked with DRC and LVS,
-# extracted, and simulated before and after layout.
+# The second example: a five-transistor amplifier (OTA) with its bias transistor. From this file `make ota` draws the schematic, the symbol, the layout and three
+# test benches with their ADE Assembler set-up. It then checks the layout, extracts it, and simulates it before and after layout.
 [cell]
 library = "ihp_examples_ota"
 name = "ota5t"
+project = "IHP SG13G2"
+function = "Five-transistor transconductance amplifier"
+revision = "2"
+author = ""                  # for the title block of every sheet; the line is left out when empty
 supply = "vdd"
 ground = "vss"
-pins = [["inp", "input"], ["inn", "input"], ["out", "output"], ["ibias", "inputOutput"], ["vdd", "inputOutput"], ["vss", "inputOutput"]]
+pins = [["inp", "input"], ["inn", "input"], ["ibias", "input"], ["out", "output"], ["vdd", "inputOutput"], ["vss", "inputOutput"]]
 
-# rows of the layout from the bottom up. Each device: name, cell, w, l, ng, nets of D G S. bulk: net of the body, tied by the row of contacts named in tap
-[[rows]]
-bulk = "vss"
-tap = "below"
-devices = [["M6", "sg13_lv_nmos", "8u", "1u", "2", "ibias", "ibias", "vss"], ["M5", "sg13_lv_nmos", "8u", "1u", "2", "tail", "ibias", "vss"]]
-[[rows]]
-bulk = "vss"
-tap = "none"
-devices = [["M1", "sg13_lv_nmos", "8u", "0.5u", "2", "d1", "inp", "tail"], ["M2", "sg13_lv_nmos", "8u", "0.5u", "2", "out", "inn", "tail"]]
-[[rows]]
-bulk = "vdd"
-tap = "above"
-devices = [["M3", "sg13_lv_pmos", "8u", "0.5u", "2", "d1", "d1", "vdd"], ["M4", "sg13_lv_pmos", "8u", "0.5u", "2", "out", "d1", "vdd"]]
+# ---- the circuit: every transistor with its size and the nets of drain, gate, source, body. The drawing below has to give this circuit; make ota compares the two.
+[devices]
+M1 = { cell = "sg13_lv_nmos", w = "8u", l = "0.5u", ng = "4", nets = ["d1", "inp", "tail", "vss"] }           # input pair
+M2 = { cell = "sg13_lv_nmos", w = "8u", l = "0.5u", ng = "4", nets = ["out", "inn", "tail", "vss"] }
+M3 = { cell = "sg13_lv_pmos", w = "8u", l = "0.5u", ng = "4", nets = ["d1", "d1", "vdd", "vdd"] }             # mirror load
+M4 = { cell = "sg13_lv_pmos", w = "8u", l = "0.5u", ng = "4", nets = ["out", "d1", "vdd", "vdd"] }
+M5 = { cell = "sg13_lv_nmos", w = "8u", l = "1u", ng = "2", nets = ["tail", "ibias", "vss", "vss"] }          # tail current
+M6 = { cell = "sg13_lv_nmos", w = "8u", l = "1u", ng = "2", nets = ["ibias", "ibias", "vss", "vss"] }         # bias diode
+# dummies: one finger at each end of a row. Their gates are off; the outer diffusion is on the supply
+MD1 = { cell = "sg13_lv_nmos", w = "4u", l = "0.5u", ng = "2", nets = ["tail", "vss", "vss", "vss"] }
+MD2 = { cell = "sg13_lv_nmos", w = "8u", l = "1u", ng = "2", nets = ["ibias", "vss", "vss", "vss"] }
+MD3 = { cell = "sg13_lv_pmos", w = "4u", l = "0.5u", ng = "2", nets = ["vdd", "vdd", "vdd", "vdd"] }
 
-[drawing]                    # um: wire width, distance of the tracks, space between devices and rows, rows of contacts
-wire = 0.3
-pitch = 0.6
-device_gap = 2.0
-row_gap = 3.0
-gate_track = 0.42            # first gate wire below the transistor
-poly_bar = [0.15, 0.62]      # poly that joins the gates, below the transistor
-contact = 0.16
-contact_pitch = 0.4
+# ---- drawings. Coordinates are whole steps of the schematic grid, 1/16 inch. place: x, y and orientation of an instance or pin.
+# A wire is a net and paths; a path is a list of points: "M1.D" is a terminal, "x/y" two coordinates, and each of them can also be a terminal: "M1.D/15".
+[schematic]
+frame = [-68, -14, 76, 50]
+pins = { inp = [-60, 20], inn = [-60, 28], ibias = [-60, 13], out = [44, 30], vdd = [-60, 43], vss = [-60, 0] }
+wires = [
+  ["vdd", "vdd MD3.S/vdd MD3.S", "M3.S M3.S/vdd", "M4.S M4.S/vdd", "M3.B -18/M3.B -18/vdd", "M4.B 18/M4.B 18/vdd", "MD3.G MD3.G/12 MD3.S/12", "MD3.B 70/MD3.B 70/14 MD3.S/14", "MD3.D MD3.D/3 70/3 70/MD3.B"],
+  ["vss", "vss 54/vss", "M5.S M5.S/vss", "M6.S M6.S/vss", "M1.B M2.B", "6/M1.B 6/vss", "M5.B 6/M5.B", "M6.B -40/M6.B -40/vss", "MD2.B 40/MD2.B 40/vss", "MD2.S MD2.S/vss", "MD2.G MD2.G/vss",
+          "MD1.S MD1.S/vss", "MD1.G MD1.G/vss", "MD1.B 54/MD1.B 54/vss"],
+  ["d1", "M3.D M1.D", "M3.G M4.G", "-5/M3.G -5/32 M3.D/32"],
+  ["out", "M4.D M2.D", "M2.D/out out"],
+  ["tail", "M1.S M1.S/15 MD1.D/15 MD1.D", "M2.S M2.S/15", "M5.D/15 M5.D"],
+  ["ibias", "ibias M6.D/ibias M6.D", "-26/ibias MD2.D/ibias MD2.D", "M6.D/ibias -26/ibias -26/M6.G", "M6.G M5.G"],
+  ["inp", "inp M1.G"],
+  ["inn", "inn 20/inn 20/M2.G M2.G"],
+]
+labels = [["d1", -12, 29], ["tail", 1, 15]]
+boxes = [["Mirror load", -20, 31, 20, 45], ["Input pair", -27, 16.5, 23, 24.7], ["Bias mirror", -42, 2, 8, 14], ["Dummies", 26, 2, 72, 16]]      # round the groups
+[schematic.place]
+M1 = [-14, 20, "R0"]
+M2 = [14, 20, "MY"]
+M3 = [-10, 37, "MY"]
+M4 = [10, 37, "R0"]
+M5 = [-2, 8, "R0"]
+M6 = [-32, 8, "MY"]
+MD1 = [44, 8, "R0"]
+MD2 = [30, 8, "R0"]
+MD3 = [60, 8, "R0"]
+
+[style]                      # of schematics, symbols and names in the layout: one font, three sizes (inch), the colour by what a text is
+font = "stick"
+heading = 0.1
+name = 0.0625
+small = 0.05
+layout_pin = 0.2             # um: names of the pins in the layout
+layout_box = 1.0             # um: names of the boxes, beside the cell
+title_width = 3.5            # inch, the title block
+title_split = 1.95           # inch, where its second column starts
+[style.role]                 # layer, purpose, size
+box = ["annotate", "drawing8", "name"]
+heading = ["text", "drawing", "heading"]
+title = ["text", "drawing", "name"]
+caption = ["text", "drawing", "small"]
+net = ["wire", "label", "name"]
+pin = ["pin", "label", "name"]
+cell = ["device", "label", "name"]
+symInst = ["instance", "label", "name"]
+
+[symbol]                     # the triangle of an amplifier. pins: the outer end and the end at the outline; names: where the name of the pin stands
+pins = { inp = [-4, 4, 0, 4], inn = [-4, -4, 0, -4], out = [22, 0, 18, 0], vdd = [9, 12, 9, 6], ibias = [4, 12, 4, 9.3333], vss = [9, -12, 9, -6] }
+lines = [[0, -12, 0, 12, 18, 0, 0, -12], [0.75, 4, 2.25, 4], [1.5, 3.25, 1.5, 4.75], [0.75, -4, 2.25, -4]]      # outline, plus and minus
+names = [["inp", 2.75, 4, "centerLeft"], ["inn", 2.75, -4, "centerLeft"], ["out", 15.5, 0, "centerRight"], ["vdd", 9.7, 10, "centerLeft"], ["ibias", 3.2, 7.8, "upperCenter"], ["vss", 9.7, -10, "centerLeft"]]
+cell = [6.25, 0]             # name of the cell
+instance = [11, 6]           # name of the instance
+
+# ---- test benches: cells with a schematic and an ADE Assembler set-up (view maestro). Values are the variables of [bench] below.
+# outputs: name, expression, specification, and for the comparison with example/ota.py: factor, name there. The specifications are limits
+# for this example with room beyond the three corners, no requirement from outside.
+[[benches]]
+name = "tb_ota5t"
+function = "Open-loop gain, phase margin and noise"
+frame = [-58, -50, 50, 30]
+instances = [
+  ["I0", "ota5t", 0, 0, "R0", []],
+  ["VDD", "vdc", -48, -4, "R0", [["vdc", "vdd"]]],
+  ["VIN", "vdc", -30, -8, "R0", [["vdc", "vcm"], ["acm", "1"]]],
+  ["IB", "idc", -6, 21, "R0", [["idc", "ibias"]]],
+  ["L1", "ind", 28, -8, "R0", [["l", "1G"]]],
+  ["C1", "cap", -12, -23, "R0", [["c", "1"]]],
+  ["CL", "cap", 42, -11, "R0", [["c", "cload"]]],
+  ["GND", "gnd", 20, -32, "R0", []],
+]
+wires = [
+  ["vdd", "VDD.PLUS VDD.PLUS/24 I0.vdd/24 I0.vdd", "IB.PLUS IB.PLUS/24"],
+  ["gnd!", "VDD.MINUS VDD.MINUS/-32 CL.MINUS/-32 CL.MINUS", "VIN.MINUS VIN.MINUS/-32", "C1.MINUS C1.MINUS/-32", "I0.vss I0.vss/-32"],
+  ["inp", "VIN.PLUS VIN.PLUS/I0.inp I0.inp"],
+  ["ibias", "IB.MINUS IB.MINUS/14 I0.ibias/14 I0.ibias"],
+  ["out", "I0.out CL.PLUS/I0.out CL.PLUS", "L1.PLUS/I0.out L1.PLUS"],
+  ["fb", "I0.inn C1.PLUS/I0.inn C1.PLUS", "C1.PLUS/-20 L1.MINUS/-20 L1.MINUS"],
+]
+labels = [["vdd", -40, 24], ["inp", -24, 4], ["ibias", -5, 14], ["out", 34, 0], ["fb", -10, -20]]
+notes = [["L1, C1: the loop is closed for DC only", 11, -23]]
+analyses = [["dc", [["saveOppoint", true]]], ["ac", [["start", "1k"], ["stop", "10G"], ["incrType", "Logarithmic"], ["stepTypeLog", "Points Per Decade"], ["dec", "20"]]],
+  ["noise", [["start", "1k"], ["stop", "10G"], ["incrType", "Logarithmic"], ["stepTypeLog", "Points Per Decade"], ["dec", "20"], ["outType", "voltage"], ["p", "/out"], ["n", "/gnd!"], ["iprobe", "/VIN"]]]]
+outputs = [
+  ["supply_current", "-IDC(\"/VDD/PLUS\")", ["lt", "50u"], 1e6, "supply current, uA"],
+  ["gain", "value(dB20(VF(\"/out\")) 1k)", ["gt", "20"], 1, "gain, dB"],
+  ["unity_gain", "cross(mag(VF(\"/out\")) 1 1 \"falling\")", ["gt", "150M"], 1e-6, "unity-gain frequency, MHz"],
+  ["phase_margin", "phaseMargin(VF(\"/out\"))", ["gt", "60"], 1, "phase margin, deg"],
+  ["noise_10M", "value(getData(\"in\" ?result \"noise\") 10M)", ["lt", "30n"], 1e9, "input noise at 10 MHz, nV/sqrt(Hz)"],
+]
+
+[[benches]]
+name = "tb_ota5t_step"
+function = "Step response in unity gain"
+frame = [-58, -50, 50, 30]
+instances = [
+  ["I0", "ota5t", 0, 0, "R0", []],
+  ["VDD", "vdc", -48, -4, "R0", [["vdc", "vdd"]]],
+  ["VIN", "vpulse", -30, -8, "R0", [["v1", "vcm-vstep/2"], ["v2", "vcm+vstep/2"], ["td", "5n"], ["tr", "100p"], ["tf", "100p"], ["pw", "1"], ["per", "2"], ["vdc", "vcm-vstep/2"]]],
+  ["IB", "idc", -6, 21, "R0", [["idc", "ibias"]]],
+  ["CL", "cap", 42, -11, "R0", [["c", "cload"]]],
+  ["GND", "gnd", 20, -32, "R0", []],
+]
+wires = [
+  ["vdd", "VDD.PLUS VDD.PLUS/24 I0.vdd/24 I0.vdd", "IB.PLUS IB.PLUS/24"],
+  ["gnd!", "VDD.MINUS VDD.MINUS/-32 CL.MINUS/-32 CL.MINUS", "VIN.MINUS VIN.MINUS/-32", "I0.vss I0.vss/-32"],
+  ["inp", "VIN.PLUS VIN.PLUS/I0.inp I0.inp"],
+  ["ibias", "IB.MINUS IB.MINUS/14 I0.ibias/14 I0.ibias"],
+  ["out", "I0.out CL.PLUS/I0.out CL.PLUS", "28/I0.out 28/-20 -12/-20 -12/I0.inn I0.inn"],
+]
+labels = [["vdd", -40, 24], ["inp", -24, 4], ["ibias", -5, 14], ["out", 34, 0]]
+notes = []
+analyses = [["tran", [["stop", "100n"], ["maxstep", "50p"]]]]
+outputs = [
+  ["settling", "settlingTime(clip(VT(\"/out\") 5n 100n) value(VT(\"/out\") 5n) nil value(VT(\"/out\") 100n) nil 1 nil \"time\")-5n", ["lt", "10n"], 1e9, "settling to 1 %, ns"],
+  ["overshoot", "overshoot(VT(\"/out\") value(VT(\"/out\") 0) nil value(VT(\"/out\") 100n) nil)", ["lt", "20"], 1, "overshoot, %"],
+  ["static_error", "value(VT(\"/out\") 100n)-VAR(\"vcm\")-VAR(\"vstep\")/2", ["range", "-10m", "10m"], 1e3, "static error, mV"],
+]
+
+[[benches]]
+name = "tb_ota5t_stb"
+function = "Loop gain in unity gain, with all loads"
+frame = [-58, -50, 50, 30]
+instances = [
+  ["I0", "ota5t", 0, 0, "R0", []],
+  ["VDD", "vdc", -48, -4, "R0", [["vdc", "vdd"]]],
+  ["VIN", "vdc", -30, -8, "R0", [["vdc", "vcm"]]],
+  ["PRB", "iprobe", 18, -15, "MY", []],
+  ["IB", "idc", -6, 21, "R0", [["idc", "ibias"]]],
+  ["CL", "cap", 42, -11, "R0", [["c", "cload"]]],
+  ["GND", "gnd", 20, -32, "R0", []],
+]
+wires = [
+  ["vdd", "VDD.PLUS VDD.PLUS/24 I0.vdd/24 I0.vdd", "IB.PLUS IB.PLUS/24"],
+  ["gnd!", "VDD.MINUS VDD.MINUS/-32 CL.MINUS/-32 CL.MINUS", "VIN.MINUS VIN.MINUS/-32", "I0.vss I0.vss/-32"],
+  ["inp", "VIN.PLUS VIN.PLUS/I0.inp I0.inp"],
+  ["ibias", "IB.MINUS IB.MINUS/14 I0.ibias/14 I0.ibias"],
+  ["out", "I0.out CL.PLUS/I0.out CL.PLUS", "28/I0.out 28/-20 PRB.PLUS"],
+  ["fb", "PRB.MINUS -12/-20 -12/I0.inn I0.inn"],
+]
+labels = [["vdd", -40, 24], ["inp", -24, 4], ["ibias", -5, 14], ["out", 34, 0], ["fb", -10, -20]]
+notes = []
+analyses = [["stb", [["start", "1k"], ["stop", "10G"], ["incrType", "Logarithmic"], ["stepTypeLog", "Points Per Decade"], ["dec", "20"], ["probe", "/PRB"]]]]
+outputs = [
+  ["loop_unity_gain", "getData(\"phaseMarginFreq\" ?result \"stb_margin\")", ["gt", "130M"], 1e-6, "loop: unity-gain frequency, MHz"],
+  ["loop_phase_margin", "getData(\"phaseMargin\" ?result \"stb_margin\")", ["gt", "60"], 1, "loop: phase margin, deg"],
+]
+
+[layout]                     # um. The numbers with a range can be changed; the rest belongs to the drawing
+rail = 1.2                   # height of the supply rails, 0.85 to 3; more than ring
+ring = 0.3                   # width of the rings of well and substrate contacts, 0.3 to 1
+gap = 0.4                    # ring to diffusion, 0.35 to 1
+space = 0.55                 # between the ring in the well and the one in the substrate, and so d1 to out, 0.5 to 1.5
+wire = 0.3                   # columns and buses of the signals, 0.21 to 0.38: they stay between two gates
+strap = 0.3                  # from the current source up to the pair, 0.21 to 0.38
+tail = 0.3                   # the wire that joins the sources of the pair
+landing = [0.7, 0.3]         # metal around two vias or two contacts
+strip = 0.3                  # poly that joins gates, with room for contacts
+rise = 0.2                   # from there to the diffusion
+clear = 0.3                  # between wires that cross the rows
+bar_space = 0.25             # ring to the wire of the tail
 via = 0.19
-tap_width = 0.6
-well_margin = 0.6
-implant_margin = 0.1
+via_space = 0.22
+contact = 0.16
+contact_space = 0.18
+contact_pitch = 0.36         # in the rings
+implant = 0.05               # around the contacts to the substrate
+well = 0.24                  # around the contacts to the well
+# the rows, from the bottom: the device of each finger, the net of each strip of diffusion, both from the left. The sizes come from [devices]
+rows = [
+  { name = "bias mirror", fingers = ["MD2", "M6", "M5", "M5", "M6", "MD2"], nets = ["vss", "ibias", "vss", "tail", "vss", "ibias", "vss"] },
+  { name = "input pair", fingers = ["MD1", "M1", "M1", "M2", "M2", "M2", "M2", "M1", "M1", "MD1"], nets = ["vss", "tail", "d1", "tail", "out", "tail", "out", "tail", "d1", "tail", "vss"] },
+  { name = "mirror load", fingers = ["MD3", "M3", "M3", "M4", "M4", "M4", "M4", "M3", "M3", "MD3"], nets = ["vdd", "vdd", "d1", "vdd", "out", "vdd", "out", "vdd", "d1", "vdd", "vdd"] },
+]
+
+[checks]
+drc = ["main", "antenna"]    # decks of calibre.toml, in Calibre and in KLayout
+missing = "MD2"              # LVS has to notice when this one is not in the schematic
 
 [extraction]
 corner = "typ"               # of the layer stack
@@ -50,4 +219,6 @@ step = 0.1                   # V, in unity gain
 corners = [["tt", 27], ["ss", 125], ["ff", -40]]
 stop = "100n"
 corner_file = "cornerMOSlv.lib"      # ngspice
+options = [["reltol", "1e-5"], ["gmin", "1e-12"]]      # of Spectre, in ADE Assembler
+maestro = 1e-2               # allowed difference of the values of ADE Assembler from those of example/ota.py
 tolerance = 5e-3             # Spectre against ngspice before layout, every quantity

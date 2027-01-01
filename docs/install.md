@@ -97,7 +97,8 @@ The port was tested with these two sets.
    DEFINE SG13G2 /path/to/SG13G2
    ```
 
-2. Load `SG13G2/display.drf`: merge it into yours, or call `drLoadDrf("/path/to/SG13G2/display.drf")`.
+2. The library loads its colours (`SG13G2/display.drf`) by itself. If you have a `display.drf` with colours of your own,
+   merge the two: packets that are already there are kept.
 3. Attach your design library to the technology library `SG13G2`.
 4. To have the menu in the main window from the start, add this line to your `.cdsinit`. Without it the menu appears when
    you first open something of the library.

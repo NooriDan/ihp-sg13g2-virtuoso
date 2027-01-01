@@ -62,6 +62,10 @@ deck = "main"
 name = "rules"
 deck = "maximal"
 table = "config/drc_patterns.txt"
+[[drc.patterns]]           # cuts of exact size: a legal one and ones with one side wrong, for each rule
+name = "sizes"
+deck = "main"
+table = "config/drc_sizes.txt"
 
 [[drc.explained]]            # differences that no change of the deck removes; the numbers (missing, extra) and the layouts must fit exactly
 deck = "main"

@@ -14,7 +14,7 @@ measured silicon.**
 | Calibre LVS of 25 wrong schematics | 25 found |
 | Calibre design rule check (DRC), four decks, 120 layouts | same places marked, or a reason in `config/calibre.toml` |
 | extracted resistance and capacitance per area, corners typ, min, max | within 0.1 % of IHP's layer stack |
-| wires of an amplifier, Quantus against Magic | total capacitance 5 % lower with Quantus; Magic uses simpler formulas |
+| wires of an amplifier, Quantus against Magic | total capacitance 2.6 % lower with Quantus; Magic uses simpler formulas |
 
 - **The six LVS verdicts that differ:** four resistors with bends, which KLayout measures differently, and two
   inductors. Calibre compares only the connections of inductors and of the capacitors `cap_cmomi` and `cap_cmomf`.
@@ -22,7 +22,22 @@ measured silicon.**
   on chips of 800 to 1200 µm, and `CntB.g1`. The Calibre rules report them.
 - **Rules without a test layout from IHP:** 328 of the main deck and 38 of the maximal deck. For these,
   `config/drc_patterns.txt` and `calibre/patterns.rb` draw one, so that every rule is triggered.
+- **Cuts of exact size:** IHP's layouts hold no cut with one side right and the other wrong. `config/drc_sizes.txt`
+  draws them for the contact, via and Schottky-bar rules, with a legal cut for each.
 - **Extraction** follows the layer stack that IHP publishes. It is not calibrated against measured structures.
+
+## Example amplifier
+
+`make ota` draws a five-transistor amplifier (OTA) of 11.0 x 16.7 µm, checks it with Calibre and KLayout, extracts it and
+simulates it. Typical corner, 27 °C, 100 fF load:
+
+| quantity | schematic | after extraction (`rc_fs`) |
+|---|---|---|
+| gain | 24.04 dB | 24.04 dB |
+| unity-gain frequency | 240.1 MHz | 222.6 MHz |
+| phase margin | 73.0° | 72.3° |
+
+Before layout, Spectre and ngspice differ by at most 0.11 % in every quantity, at the corners tt, ss and ff.
 
 ## Models against ngspice
 

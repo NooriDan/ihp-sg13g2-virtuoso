@@ -80,12 +80,21 @@ class Layer
   def not_covering(o); hier('NOT ENCLOSE', o); end
   def non_squares; poly('NOT RECTANGLE %1 ASPECT == 1', self); end
   def with_area(*v); return poly("AREA %1 == #{fmt(v[0])}", self) if v.size == 1; a, b = v; b.nil? && a ? poly("AREA %1 >= #{fmt(a)}", self) : poly("AREA %1#{range(a, b)}", self); end
-  # the box around each polygon: `sides` is the constraint on its short and long side
+  # KLayout's bbox_min and bbox_max are the shorter and the longer side of the box around a polygon. Calibre's RECTANGLE takes its two constraints
+  # in either order, so both sides are always constrained: "BY > 0" next to one value would accept a shape with only one of its sides right.
   def box(sides, neg = false); poly("%1 #{neg ? 'NOT ' : ''}INTERACT (RECTANGLE (EXTENTS %1) #{sides})", self); end
-  def with_bbox_max(*v); return box("> 0 BY == #{fmt(v[0])}") if v.size == 1; a, b = v; box("> 0 BY#{range(a, b)}"); end
-  def with_bbox_min(*v); return box("== #{fmt(v[0])} BY > 0") if v.size == 1; a, b = v; box("#{range(a, b).strip} BY > 0"); end
-  def without_bbox_min(v); box("== #{fmt(v)} BY > 0", true); end
-  def without_bbox_max(v); box("> 0 BY == #{fmt(v)}", true); end
+  def shorter(v); "== #{fmt(v)} BY >= #{fmt(v)}"; end
+  def longer(v); "== #{fmt(v)} BY <= #{fmt(v)}"; end
+  def with_bbox_max(*v)                                          # one side reaches a, both stay below b
+    return box(longer(v[0])) if v.size == 1
+    a, b = v; box(b ? "#{range(a, b).strip} BY < #{fmt(b)}" : "> 0 BY >= #{fmt(a)}")
+  end
+  def with_bbox_min(*v)                                          # both sides reach a, one stays below b
+    return box(shorter(v[0])) if v.size == 1
+    a, b = v; box("#{range(a, b).strip} BY #{a ? ">= #{fmt(a)}" : '> 0'}")
+  end
+  def without_bbox_min(v); box(shorter(v), true); end
+  def without_bbox_max(v); box(longer(v), true); end
   def with_bbox_width(a, b); poly("%1 INTERACT ((EXTENTS %1) INTERACT (LENGTH (ANGLE (EXTENTS %1) == 0)#{range(a, b)}))".sub('INTERACT (LENGTH', 'WITH EDGE (LENGTH'), self); end
   def without_bbox_width(v); poly("%1 NOT INTERACT ((EXTENTS %1) WITH EDGE (LENGTH (ANGLE (EXTENTS %1) == 0) == #{fmt(v)}))", self); end
   def ongrid(g); err("OFFGRID %1 #{(g * 1000).round}", self); end                    # precision 1000: database units of 1 nm

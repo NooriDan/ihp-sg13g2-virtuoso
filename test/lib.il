@@ -9,10 +9,10 @@ let((log cv tf v m p bad inst n)
   n = 0
   foreach(d tf~>viaDefs v = car(errset(dbCreateVia(cv d list(10.0*n 0) "R0" list(list("cutRows" 2) list("cutColumns" 2))))) n = n+1
     fprintf(log "via %s %L\n" d~>name if(v v~>bBox "FAIL")))
-  fprintf(log "drf %L\n" errset(drLoadDrf(strcat(ddGetObj(sgConf->library)~>readPath "/display.drf")) t))
   bad = setof(l tf~>lps !techGetLPPacketName(l) )
   fprintf(log "layer-purpose pairs %d without packet %d\n" length(tf~>lps) length(bad))
-  bad = setof(l tf~>lps let((k) k = techGetLPPacketName(l) k && !drGetPacket("display" k)))
+  p = drGetPacketList("display")  ; the library loads its display.drf itself
+  bad = setof(l tf~>lps let((k) k = techGetLPPacketName(l) k && !member(k p)))
   fprintf(log "packets missing in display.drf %d %L\n" length(bad) if(bad car(bad)~>??))
   p = dbOpenCellViewByType(sgConf->library "sg13_lv_nmos" "symbol" nil "r")
   cv = dbOpenCellViewByType("libtest" "s" "schematic" "schematic" "w")

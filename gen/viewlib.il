@@ -1,6 +1,6 @@
 ; Helpers of views.il: draw a symbol, make a CDF.
 procedure(sgSymbol(cell pins shapes nLab prefix)
-  let((cv net fig bb dev solid x y term)
+  let((cv net fig bb dev solid x y term (text sgConf->symbolText))
     cv = dbOpenCellViewByType(sgConf->library cell "symbol" "schematicSymbol" "w")
     dev = '("device" "drawing")  solid = '("device" "drawing2")
     foreach(s shapes
@@ -23,13 +23,17 @@ procedure(sgSymbol(cell pins shapes nLab prefix)
     bb = cv~>bBox
     dbCreateRect(cv '("instance" "drawing") bb)                 ; before the labels, whose text is wider
     foreach(p pins x = car(cadr(p))  y = cadr(cadr(p))
-      schCreateSymbolLabel(cv x+0.02:y+0.02 "analog pin annotate" sprintf(nil "cdsTerm(\"%s\")" car(p)) "lowerLeft" "R0" "stick" 0.03125 "ILLabel"))
-    x = caadr(bb)+0.02  y = cadadr(bb)-0.05
-    schCreateSymbolLabel(cv x:y "analog instance label" "cdsName()" "lowerLeft" "R0" "stick" 0.0375 "ILLabel")
-    for(i 1 nLab y = y-0.038
-      ; not over the net name on a wire that leaves to the right: the next line goes below it
-      foreach(p pins when(car(cadr(p)) > caadr(bb)-0.02 && y < cadr(cadr(p))+0.07 && y > cadr(cadr(p))-0.045 y = cadr(cadr(p))-0.045))
-      schCreateSymbolLabel(cv x:y "analog device annotate" sprintf(nil "cdsParam(%d)" i) "lowerLeft" "R0" "stick" 0.03125 "ILLabel"))
+      schCreateSymbolLabel(cv x+0.02:y+0.02 "analog pin annotate" sprintf(nil "cdsTerm(\"%s\")" car(p)) "lowerLeft" "R0" "stick" text->terminal "ILLabel"))
+    ; to the right of the symbol: the name above its upper edge, the parameters below that, one to a line
+    x = caadr(bb)+text->distance  y = cadadr(bb)+text->clear
+    schCreateSymbolLabel(cv x:y "analog instance label" "cdsName()" "lowerLeft" "R0" "stick" text->name "ILLabel")
+    for(i 1 nLab
+      y = y-text->line
+      ; a wire can leave a pin at the right edge: no text on it. From the top pin down, so that one step below a pin can meet the next one
+      foreach(p sort(copy(pins) lambda((a b) cadr(cadr(a)) > cadr(cadr(b))))
+        when(car(cadr(p)) > caadr(bb)-0.02 && y < cadr(cadr(p))+text->clear && y+text->parameter > cadr(cadr(p))-text->clear
+          y = cadr(cadr(p))-text->clear-text->parameter))
+      schCreateSymbolLabel(cv x:y "analog device annotate" sprintf(nil "cdsParam(%d)" i) "lowerLeft" "R0" "stick" text->parameter "ILLabel"))
     dbReplaceProp(cv "instNamePrefix" "string" prefix)
     dbSave(cv)
     dbCopyCellView(cv sgConf->library cell "spectre" nil nil t)      ; stop view of the Spectre netlister

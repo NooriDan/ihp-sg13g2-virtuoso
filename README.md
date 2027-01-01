@@ -1,10 +1,21 @@
 # IHP SG13G2 for Cadence Virtuoso
 
-Scripts that build a Cadence Virtuoso library of IHP's open 130 nm bipolar CMOS (BiCMOS) process SG13G2, for designers
-who have Cadence tools and want to use the open process design kit (PDK).
+IHP's open 130 nm bipolar CMOS (BiCMOS) process SG13G2 as a Cadence Virtuoso library, for designers who have Cadence
+tools. The scripts here build it from the files of the IHP Open process design kit (PDK).
 
-Status: works with the tool versions listed in [Install](docs/install.md#tool-versions); maintained by the repository
-owner; no release yet. It is not an IHP product, and IHP has not checked it.
+Status: [v0.1.0](CHANGELOG.md), tested with the tool versions in [Install](docs/install.md#tool-versions); maintained by
+the repository owner. It is not an IHP product, and IHP has not checked it.
+
+| | | |
+|---|---|---|
+| ![Library Manager](docs/images/library.png) | ![Kit menu](docs/images/menu.png) | ![Layouts of the active devices](docs/images/devices.png) |
+| The library in Virtuoso | Checks and exports in one menu | Active devices as layout cells |
+| ![Amplifier schematic](docs/images/ota-schematic.png) | ![Amplifier layout](docs/images/ota-layout.png) | ![DRC result](docs/images/drc.png) |
+| Example amplifier: schematic | The same amplifier: layout | Design rule errors, marked in the layout |
+
+![Recording: library, transistor form, design rule check, jump to an error](docs/images/demo.webp)
+
+The recording is cut: the waits for Virtuoso and for the check are left out.
 
 ## Get started
 
@@ -32,38 +43,36 @@ cd work/project && tcsh -c 'source kit.sg13g2.csh; virtuoso &'
 | simulation | Spectre models with corners and Monte Carlo statistics |
 | checks | design rule check (DRC) and LVS with Calibre or KLayout, from a menu in Virtuoso |
 | extraction | resistance and capacitance of the wires, with Quantus |
+| examples | a ring oscillator, and an amplifier from the drawing to the simulation after layout |
 
-Standard cells, input/output cells, static memory, metal fill and an inductor model are not included.
-[Limits](docs/verification.md#limits) has the full list.
+## Results
 
-## What is here
+The reference is IHP's kit in KLayout and ngspice, not measured silicon. [Verification](docs/verification.md) explains
+every difference.
 
-| directory | what it holds |
+| check | result |
 |---|---|
-| [`config/`](config/) | what is ported, checked and tolerated; `site.example.mk` holds the settings of one machine |
-| [`gen/`](gen/) | the generators: IHP's files in, Virtuoso and Spectre files out |
-| [`runtime/`](runtime/) | the SKILL code that ships inside the library, with the menu |
-| [`calibre/`](calibre/) | the converter for DRC and LVS rules, the extraction, and their tests |
-| [`sim/`](sim/) | the comparison of the models with ngspice |
-| [`test/`](test/) | the build and the tests of layouts, netlists and the menu |
-| [`example/`](example/) | a ring oscillator and a five-transistor amplifier, from drawing to simulation |
-| [`docs/`](docs/) | the guides: install, use, verification |
-| [`LICENSES/`](LICENSES/) | the license texts that [NOTICE](NOTICE) refers to |
+| 229 layouts against IHP's cells | 228 identical, one within 2 nm |
+| LVS of 194 cells, Calibre against KLayout | same verdict for 188 |
+| 113 device cases, Spectre against ngspice | 90 agree in every analysis, 23 in part |
+| ring oscillator at 45 corners, Spectre against ngspice | within 0.05 % |
+| example amplifier | no DRC errors, LVS matches, in Calibre and in KLayout |
 
-## How we work
+## Limits
 
-- IHP's files are the reference. The generators read the values from them; the few that are not there in a readable form
-  are in `config/`. Nobody edits a generated file.
-- What is ported, checked and tolerated is set in `config/`, not in the scripts.
-- Every `make` test ends with an error when a check fails.
-- A difference from IHP's kit is fixed, or listed with its reason in [Verification](docs/verification.md).
+- Not included: standard cells, input/output cells, static memory, metal fill, and a model for inductors.
+- The extraction follows IHP's published layer stack. It is not calibrated against measurements.
+- The port is tied to one commit of the IHP Open PDK.
+
+[Limits](docs/verification.md#limits) has the full list.
 
 ## Documentation
 
 - [Install](docs/install.md): tools, settings, build, common problems
 - [Use the library](docs/use.md): design, check, extract and simulate
-- [Verification](docs/verification.md): what was compared with IHP's kit, the results, the limits
-- [How it works](HOW-IT-WORKS.md), [Contributing](CONTRIBUTING.md), [Changelog](CHANGELOG.md)
+- [Verification](docs/verification.md): what was compared with IHP's kit, and the results
+- [How it works](HOW-IT-WORKS.md): the parts and the folders
+- [Contributing](CONTRIBUTING.md) and [Changelog](CHANGELOG.md)
 
 ## Getting help
 

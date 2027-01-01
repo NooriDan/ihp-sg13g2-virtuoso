@@ -43,7 +43,16 @@ procedure(mt2() mtShot("a") hiRegTimer("mt3()" 15))
 procedure(mt3() let((f) f = sgmDrcF hiFormDone(f) mtWait("sg13g2_run/err/drc.lyrdb" "mt4()")))
 procedure(mt4() tell("drc errors %L\n" mapcar(lambda((x) list(car(x) nth(2 x) car(nth(4 x)))) sgmReport("sg13g2_run/err/drc.lyrdb")))
   hiRegTimer("mt5()" 20))
-procedure(mt5() tell("go to an error %L\n" errset(progn(sgmErrF~>errors~>value = '(0) sgmGo() t) t)) hiRegTimer("mtShot(\"b\")" 10) hiRegTimer("mt5a()" 20))
+; the marks must be there, and the window, which showed another place, must have the chosen error in its middle. sgmErr belongs to the menu's own SKILL++ scope: it is read from there
+mtWas = nil mtRow = 0
+procedure(mtErr() eval('sgmErr schemeTopLevelEnv()))
+procedure(mtOff() let(((b hiGetViewBBox(mtW)) (e mtErr()) x) x = sgmBox(nth(4 nth(mtRow e->e)))
+  max(abs(caar(b)+caadr(b)-caar(x)-caadr(x)) abs(cadar(b)+cadadr(b)-cadar(x)-cadadr(x)))/2))
+procedure(mt5() let(((i 0) (k 0) e)
+  foreach(x sgmReport("sg13g2_run/err/drc.lyrdb") when(car(x) == "M1.a" k = i) i = i+1)
+  e = mtErr() tell("marks of the errors %L\n" e->hl && t)
+  mtRow = k mtWas = mtOff() sgmErrF~>errors~>value = list(k) sgmGo() hiRegTimer("mt5g()" 20)))
+procedure(mt5g() tell("the middle of the window was %L um off the error, now %L\n" mtWas mtOff()) tell("go to an error %L\n" mtWas > 0.5 && mtOff() < 0.1) mtShot("b") hiRegTimer("mt5a()" 20))
 ; the same with Calibre: it must mark the narrow strip too
 procedure(mt5a() hiFormCancel(sgmErrF) deleteFile("sg13g2_run/err/drc.lyrdb") hiSetCurrentWindow(mtW) sgmDrcForm() sgmDrcF~>tool~>value = "Calibre" sgmDrcF~>opt~>value = '(t t t t) hiFormDone(sgmDrcF) mtWait("sg13g2_run/err/drc.lyrdb" "mt5d()"))
 procedure(mt5d() let((r) r = mapcar('car sgmReport("sg13g2_run/err/drc.lyrdb")) tell("drc with Calibre %L\n" r) tell("Calibre marks the narrow strip %L\n" member("M2.a" r) && member("M1.d (maximal)" r) && t) tell("Calibre ran the density rules %L\n" exists(x r rexMatchp("^M1.[jk]" x)) && t) mtShot("h")
@@ -80,7 +89,7 @@ procedure(mt10() hiFormCancel(sgmPvtF) hiRegTimer("mtEnd()" 25) putd('sgmSay mtS
 procedure(mtEnd() mtShot("f") tell("end\n") hiRegTimer("system(\"kill $PPID\")" 15))
 ; Calibre's own menu: its commands DRC and LVS on the amplifier of the example (config/ota.toml), which start Calibre Interactive with the runsets of the library
 procedure(mtCi(kind) let((m) m = mgcCalibreMenuSymbol foreach(x hiGetMenuItems(m) when(rexMatchp(strcat("Run_nm_" kind) symbolToString(x)) evalstring(get(m x)->_itemCallback)))))
-procedure(mtC1() let((w) mtQuiet() load(strcat(getShellEnvVar("SG_GEN") "/ota.il")) w = geOpen(?lib otConf->cell->library ?cell otConf->cell->name ?view "layout" ?viewType "maskLayout" ?mode "r") hiSetCurrentWindow(w) hiResizeWindow(w mtPlace())
+procedure(mtC1() let((w) mtQuiet() load(strcat(getShellEnvVar("SG_OTA") "/ota_conf.il")) w = geOpen(?lib otConf->cell->library ?cell otConf->cell->name ?view "layout" ?viewType "maskLayout" ?mode "r") hiSetCurrentWindow(w) hiResizeWindow(w mtPlace())
   mtLvs = sprintf(nil "calibre_lvs/%s.lvs.report" otConf->cell->name) mtDrc = sprintf(nil "calibre_drc/%s.drc.summary" otConf->cell->name)
   tell("Calibre menu in the layout window %L\n" car(setof(x hiGetBannerMenus(w) rexMatchp("[cC]alibre" symbolToString(x)))))
   mtCiRun("LVS" mtLvs "mtC2()")))

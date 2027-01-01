@@ -4,6 +4,13 @@ let((dir)
   foreach(f list("settings.il" "cni.ils" "techdata.ils" "viastack.ils" "pycells.ils") load(strcat(dir f)))
   when(isFile(strcat(dir "callbacks.il")) load(strcat(dir "callbacks.il")))
 )
+; the display packets (colours) of the layers, for a project folder without a display.drf of its own; packets that are there stay
+let((f)
+  f = strcat(ddGetObj(sgConf->library)~>readPath "/display.drf")
+  when(isFile(f) && isCallable('drGetPacketList) && !member("Metal1_drawing" car(errset(drGetPacketList("display"))))
+    unless(errset(drLoadDrf(f)) warn("%s: display.drf could not be loaded: %L\n" sgConf->library errset.errset))))
+; the folder of this library for the paths in test benches: $SG13G2_DIR/models/...
+unless(getShellEnvVar("SG13G2_DIR") setShellEnvVar(strcat("SG13G2_DIR=" ddGetObj(sgConf->library)~>readPath)))
 ; ADE: the models of this library, first section (typical corner), unless the user chose others
 let((f)
   f = strcat(ddGetObj(sgConf->library)~>readPath "/" sgConf->modelFile)

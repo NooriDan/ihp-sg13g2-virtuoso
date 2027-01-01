@@ -94,7 +94,7 @@ procedure(sgmPts(v)
     n = when(s mapcar(lambda((x) atof(x)) setof(x parseString(s " ();/|,") rexMatchp("^[-0-9]" x))))
     while(cdr(n) r = cons(car(n):cadr(n) r) n = cddr(n)) reverse(r)))
 define(sgmErr nil)                                 ; what the result window shows: window, cellview, highlight, list of errors
-procedure(sgmClear() when(sgmErr errset(when(sgmErr~>hl geDeleteHilightSet(sgmErr~>hl))) sgmErr~>hl = nil when(windowp(sgmErr~>w) errset(hiRedraw(sgmErr~>w)))))
+procedure(sgmClear() when(sgmErr errset(when(sgmErr->hl geDeleteHilightSet(sgmErr->hl))) sgmErr->hl = nil when(windowp(sgmErr->w) errset(hiRedraw(sgmErr->w)))))
 procedure(sgmBox(pts) list(apply('min mapcar('car pts)):apply('min mapcar('cadr pts)) apply('max mapcar('car pts)):apply('max mapcar('cadr pts))))
 procedure(sgmDrcShow(w cv file)
   let((e top f (n makeTable("n" 0)))
@@ -102,28 +102,29 @@ procedure(sgmDrcShow(w cv file)
     foreach(x e n[car(x)] = n[car(x)]+1)
     printf("%s: DRC of %s: %d errors in %d rules\n" sgConf->library cv~>cellName length(e) length(tableToList(n)))
     sgmClear()
-    sgmErr = ncons(nil) sgmErr~>w = w sgmErr~>cv = cv sgmErr~>e = e
+    sgmErr = ncons(nil) sgmErr->w = w sgmErr->cv = cv sgmErr->e = e
     if(!e then sgmSay("DRC" sprintf(nil "%s has no DRC errors in the rules that were checked." cv~>cellName))
     else
-      errset(sgmErr~>hl = geCreateHilightSet(cv list("marker" "error")) t)
-      when(sgmErr~>hl
-        foreach(x top if(cddr(nth(4 x)) geAddHilightPolygon(sgmErr~>hl nth(4 x)) geAddHilightRectangle(sgmErr~>hl sgmBox(nth(4 x)))))
-        sgmErr~>hl~>enable = t errset(hiRedraw(w)))
+      errset(sgmErr->hl = geCreateHilightSet(cv list("marker" "error")) t)
+      when(sgmErr->hl
+        foreach(x top if(cddr(nth(4 x)) geAddHilightPolygon(sgmErr->hl nth(4 x)) geAddHilightRectangle(sgmErr->hl sgmBox(nth(4 x)))))
+        sgmErr->hl~>enable = t errset(hiRedraw(w)))
       f = hiCreateAppForm(?name 'sgmErrF ?formTitle sprintf(nil "DRC of %s: %d errors in %d rules" cv~>cellName length(e) length(tableToList(n)))
         ?buttonLayout list('Close list(concat("Open in KLayout") "sgmErrKl()") list(concat("Clear markers") "sgmClear()")) ?dontBlock t ?initialSize 760:360
         ?fields list(list(hiCreateReportField(?name 'errors ?title "Select an error to go to it"
-            ?headers '(("Rule" 90 left string t) ("Position (um)" 130 left string) ("Cell" 120 left string t) ("Meaning" 600 left string))
+            ; no sorting by a click on a header: the callback gets the number of the row, which must stay the place in the list of errors
+            ?headers '(("Rule" 90 left string) ("Position (um)" 130 left string) ("Cell" 120 left string) ("Meaning" 600 left string))
             ?choices mapcar(lambda((x) list(car(x) let(((p car(nth(4 x)))) if(p sprintf(nil "%.3f, %.3f" car(p) cadr(p)) "")) nth(2 x) cadr(x))) e)
             ?selectMode 'single ?callback "sgmGo()") 0:0 750:330 0)))
-      sgmErr~>f = f hiDisplayForm(f))
+      sgmErr->f = f hiDisplayForm(f))
     length(e)))
-procedure(sgmErrKl() sgmOpenKl(sgmErr~>cv "drc.lyrdb" "-m"))
+procedure(sgmErrKl() sgmOpenKl(sgmErr->cv "drc.lyrdb" "-m"))
 procedure(sgmGo()
-  let((x b (i car(sgmErr~>f~>errors~>value)))
-    x = when(fixp(i) nth(i sgmErr~>e))
-    when(x && nth(4 x) && windowp(sgmErr~>w)
-      if(nth(2 x) != sgmErr~>cv~>cellName then printf("%s: this error lies in the cell %s; its position is given in that cell\n" sgConf->library nth(2 x))
-      else b = sgmBox(nth(4 x)) hiZoomIn(sgmErr~>w list(caar(b)-1.5:cadar(b)-1.5 caadr(b)+1.5:cadadr(b)+1.5))))))
+  let((x b (i car(sgmErr->f~>errors~>value)))
+    x = when(fixp(i) nth(i sgmErr->e))
+    when(x && nth(4 x) && windowp(sgmErr->w)
+      if(nth(2 x) != sgmErr->cv~>cellName then printf("%s: this error lies in the cell %s; its position is given in that cell\n" sgConf->library nth(2 x))
+      else b = sgmBox(nth(4 x)) hiZoomIn(sgmErr->w list(caar(b)-1.5:cadar(b)-1.5 caadr(b)+1.5:cadadr(b)+1.5))))))
 
 ; ---- LVS
 procedure(sgmLvsForm()

@@ -12,25 +12,32 @@ from compare import raw
 import pex
 O = load('ota'); T = site('WORK') + '/run/ota'; TOP = O['cell']['name']; GDS = T + '/ota.gds'; CDL = open(T + '/ota.cdl').read(); bad = []
 def verdict(ok, text): print(f'  {"ok  " if ok else "FAIL"} {text}', flush=True); bad.extend([] if ok else [text])
-def drc():
-    d = T + '/drc'; os.makedirs(d); convert('drc', d + '/rules.svrf')
+def lines(text): return re.sub(r'\n\+', ' ', text).split('\n')
+DECKS = [d for d in C['drc']['decks'] if d['name'] in O['checks']['drc']]
+def drc(deck):
+    d = f'{T}/drc/{deck["name"]}'; os.makedirs(d); convert(deck, d + '/rules.svrf')
     open(d + '/run.svrf', 'w').write(f'LAYOUT PATH "{GDS}"\nLAYOUT PRIMARY "{TOP}"\nLAYOUT SYSTEM GDSII\nPRECISION 1000\nDRC RESULTS DATABASE "db" ASCII\nDRC SUMMARY REPORT "sum"\nDRC MAXIMUM RESULTS ALL\nINCLUDE "{d}/rules.svrf"\n')
-    calibre(T, {'drc': 'calibre -drc -hier run.svrf'}); a = {k: v for k, v in read_calibre(d + '/db').items() if v}; return a
-def drc_reference():
-    klayout(f'{UP}/{C["drc"]["deck"]}', input=GDS, topcell=TOP, report=T + '/drc.lyrdb', log=T + '/drc_klayout.log', threads=1, **C['drc']['switches']); return read_klayout(T + '/drc.lyrdb')
+    calibre(T + '/drc', {deck['name']: 'calibre -drc -hier run.svrf'}); return {k: v for k, v in read_calibre(d + '/db').items() if v}
+def drc_reference(deck):
+    f = f'{T}/drc_{deck["name"]}'; klayout(f'{UP}/{deck["deck"]}', before=[P_ + '/calibre/nets.rb'], input=GDS, topcell=TOP, report=f + '.lyrdb', log=f + '.log', threads=1, **{**deck['switches'], **deck.get('reference', {})}); return read_klayout(f + '.lyrdb')
 def lvs_reference(name, cdl, deck=f'{UP}/{C["lvs"]["deck"]}', ports='true'):
     f = f'{T}/{name}.cdl'; open(f, 'w').write(cdl)
     t = klayout(deck, input=GDS, topcell=TOP, schematic=f, report=f'{T}/{name}.lvsdb', target_netlist=f'{T}/{name}.ext', run_mode='deep', thr=1, ignore_top_ports_mismatch=ports); return 'Congratulations! Netlists match' in t
 MENU = f'{site("WORK")}/run/build/{LIB}/klayout/tech/lvs/sg13g2.lvs'                       # the copy in the library, which the menu runs with the pin names
 pin = O['cell']['pins'][0][0]; renamed = re.sub(rf'\b{pin}\b', 'not_there', CDL)
-first = O['rows'][0]['devices'][0][2]; wrong = CDL.replace(f'w={first}', f'w={float(first[:-1]) * 1.1:g}u', 1)
+first = next(iter(O['devices'].values()))['w']; wrong = CDL.replace(f'w={first}', f'w={float(first[:-1]) * 1.1:g}u', 1)
+lost = '\n'.join(l for l in lines(CDL) if l.split()[:1] != ['M' + O['checks']['missing']])
 def checks(ex):
+    """every check at the same time; (what, whether it has to match, the run)"""
     shutil.rmtree(T + '/drc', ignore_errors=True)
-    j = [ex.submit(f, *a) for f, *a in ((drc,), (drc_reference,), (pex.lvs, T + '/lvs', GDS, TOP, CDL), (pex.lvs, T + '/lvs_wrong', GDS, TOP, wrong), (lvs_reference, 'klayout_good', CDL), (lvs_reference, 'klayout_wrong', wrong), (lvs_reference, 'menu_good', CDL, MENU, 'false'), (lvs_reference, 'menu_pin', renamed, MENU, 'false'))]
-    a, b, good, not_good, kg, kw, mg, mp = [x.result() for x in j]
-    show = lambda r: ', '.join(f'{k} {len(v)}x at {v[0]}' for k, v in r.items()) or 'no marks'
-    verdict(not a, 'DRC, Calibre: ' + show(a)); verdict(not b, 'DRC, KLayout: ' + show(b)); verdict(good, 'LVS, Calibre: match'); verdict(not not_good, 'LVS, Calibre: a changed width is found'); verdict(kg, 'LVS, KLayout: match'); verdict(not kw, 'LVS, KLayout: a changed width is found'); verdict(mg, 'LVS as the menu runs it, with pin names: match'); verdict(not mp, 'LVS as the menu runs it: a pin with another name in the layout is found')
-def lines(text): return re.sub(r'\n\+', ' ', text).split('\n')
+    marks = [(f'DRC, {tool}, {d["name"]}', ex.submit(f, d)) for d in DECKS for tool, f in (('Calibre', drc), ('KLayout', drc_reference))]
+    size, gone = 'a changed width is found', f'a missing {O["checks"]["missing"]} is found'
+    runs = [('LVS, Calibre: match', True, ex.submit(pex.lvs, T + '/lvs', GDS, TOP, CDL)), ('LVS, KLayout: match', True, ex.submit(lvs_reference, 'klayout_good', CDL))]
+    for what, name, cdl in ((size, 'wrong', wrong), (gone, 'lost', lost)):
+        runs += [(f'LVS, Calibre: {what}', False, ex.submit(pex.lvs, f'{T}/lvs_{name}', GDS, TOP, cdl, False)), (f'LVS, KLayout: {what}', False, ex.submit(lvs_reference, 'klayout_' + name, cdl))]
+    runs += [('LVS as the menu runs it, with pin names: match', True, ex.submit(lvs_reference, 'menu_good', CDL, MENU, 'false')), ('LVS as the menu runs it: a pin with another name in the layout is found', False, ex.submit(lvs_reference, 'menu_pin', renamed, MENU, 'false'))]
+    for what, r in marks: r = r.result(); verdict(not r, f'{what}: ' + (', '.join(f'{k} {len(v)}x at {v[0]}' for k, v in r.items()) or 'no marks'))
+    for what, match, r in runs: verdict(r.result() == match, what)
 def dut(text, layout):
     """the amplifier as a Spectre subcircuit from CDL or an extracted netlist. layout: the transistor model leaves out the wiring near the gate (IHP's switch pre_layout), and
     source and drain areas come from the layout. Returns the text and the number of transistors, resistors, capacitors"""
@@ -70,7 +77,7 @@ def extraction(tech=None):
     with ThreadPoolExecutor(2) as ex: q, m = ex.submit(pex.extract, T + '/lvs', TOP, X['types'], X['corner'], 'schematic', O['cell']['ground'], tech), ex.submit(pex.magic, T + '/magic', GDS, TOP); nets, mag = q.result(), m.result()
     for k in X['types']:
         if k not in nets: verdict(False, f'no netlist of the type {k}, see {T}/lvs'); continue
-        n = dut(open(nets[k]).read(), True)[2]; ok = n['M'] == sum(int(d[4]) for r in O['rows'] for d in r['devices']) and (n['R'] > 0) == k.startswith('r') and (n['C'] > 0) == ('c' in k)
+        n = dut(open(nets[k]).read(), True)[2]; ok = n['M'] == sum(int(d['ng']) for d in O['devices'].values()) and (n['R'] > 0) == k.startswith('r') and (n['C'] > 0) == ('c' in k)
         verdict(ok, f'extraction {k}: {n["M"]} transistors, {n["R"]} resistors, {n["C"]} capacitors')
     if X['wires'] in nets:
         names = netnames(open(T + '/magic/out.spice').read(), CDL); a = pairs(pex.caps(open(nets[X['wires']]).read()), {}); b = pairs(mag, names)
@@ -80,28 +87,51 @@ def extraction(tech=None):
     return nets
 B = O['bench']; MODELS = load('models')['ade']['library']
 def bench(name, text, layout, corner, temp):
-    """one Spectre netlist: gain and bandwidth in open loop (a huge coil closes the loop for DC only), offset and a step in unity gain"""
+    """one Spectre netlist: gain and bandwidth in open loop (a huge coil closes the loop for DC only), offset and a step in unity gain, and the gain round the loop there. For the last, a voltage in the loop
+    of x3 and a current into the loop of x4: with both, the loop gain is right also where the signal passes backwards (Tian and others, 2001)"""
     sub, pins, n = dut(text, layout); v = {**{p: p for p in pins}, O['cell']['supply']: 'vdd', O['cell']['ground']: '0'}
     inst = lambda i, **m: f'{i} ({" ".join({**v, **m}[p] for p in pins)}) {TOP}\n'; lo, hi = B['vcm'] - B['step'] / 2, B['vcm'] + B['step'] / 2
     return (f'// {name}\nsimulator lang=spectre\ninclude "{site("WORK")}/run/build/{LIB}/models/{MODELS}.scs" section={corner}\n{sub}'
         f'vdd (vdd 0) vsource dc={B["vdd"]}\nvin (a 0) vsource dc={B["vcm"]} mag=1\nvst (s 0) vsource type=pulse dc={lo} val0={lo} val1={hi} delay=5n rise=100p width=1\n'
         + inst('x1', inp='a', inn='fb', out='o1', ibias='b1') + f'i1 (vdd b1) isource dc={B["ibias"]}\nl1 (o1 fb) inductor l=1G\nc1 (fb 0) capacitor c=1\ncl1 (o1 0) capacitor c={B["cload"]}\n'
         + inst('x2', inp='s', inn='o2', out='o2', ibias='b2') + f'i2 (vdd b2) isource dc={B["ibias"]}\ncl2 (o2 0) capacitor c={B["cload"]}\n'
-        f'o options temp={temp} tnom=27 reltol=1e-5 gmin=1e-12 rawfmt=nutascii save=selected\nsave o1 o2 vdd:p\ndc0 dc\nac0 ac start=1k stop=10G dec=20\ntr tran stop={B["stop"]} maxstep=50p\n')
+        + f'vc (c 0) vsource dc={B["vcm"]}\nvd3 (vd3 0) vsource dc={B["vdd"]}\n' + ''.join(inst(f'x{k}', inp='c', inn=f'f{k}', out=f'o{k}', ibias=f'b{k}', **{O['cell']['supply']: 'vd3'}) + f'i{k} (vd3 b{k}) isource dc={B["ibias"]}\ncl{k} (o{k} 0) capacitor c={B["cload"]}\n' for k in (3, 4))
+        + 'vt (f3 o3) vsource dc=0 mag=1\nva (n4 o4) vsource dc=0\nvb (n4 f4) vsource dc=0\nit (0 n4) isource dc=0 mag=1\n'
+        f'o options temp={temp} tnom=27 reltol=1e-5 gmin=1e-12 rawfmt=nutascii save=selected\nsave o1 o2 f3 o4 vdd:p vd3:p vt:p vb:p\ndc0 dc\nac0 ac start=1k stop=10G dec=20\ntr tran stop={B["stop"]} maxstep=50p\nno (o1 0) noise start=1k stop=10G dec=20 iprobe=vin\n')
 def bench_ngspice(corner, temp):
     M = f'{UP}/{load("kit")["source"]["models"]}'; lo, hi = B['vcm'] - B['step'] / 2, B['vcm'] + B['step'] / 2; sub, pins, _ = dut(CDL, False); body = []
     for l in sub.split('\n')[1:-2]: m = re.match(r'(\w+) \((.*?)\) (.*)', l); body.append(f'x{m[1]} {m[2]} {m[3]}')
     v = {**{p: p for p in pins}, O['cell']['supply']: 'vdd', O['cell']['ground']: '0'}; inst = lambda i, **m: f'{i} {" ".join({**v, **m}[p] for p in pins)} {TOP}\n'
     return (f'* pre-layout\n.lib {M}/{B["corner_file"]} mos_{corner}\n.subckt {TOP} {" ".join(pins)}\n' + '\n'.join(body) + f'\n.ends\nvdd vdd 0 {B["vdd"]}\nvin a 0 dc {B["vcm"]} ac 1\nvst s 0 dc {lo} pulse({lo} {hi} 5n 100p 100p 1)\n'
         + inst('x1', inp='a', inn='fb', out='o1', ibias='b1') + f'i1 vdd b1 {B["ibias"]}\nl1 o1 fb 1e9\nc1 fb 0 1\ncl1 o1 0 {B["cload"]}\n' + inst('x2', inp='s', inn='o2', out='o2', ibias='b2')
-        + f'i2 vdd b2 {B["ibias"]}\ncl2 o2 0 {B["cload"]}\n.options temp={temp} reltol=1e-5 gmin=1e-12\n.control\nset filetype=ascii\nset appendwrite\nsave v(o1) v(o2) i(vdd)\nop\nwrite pre.raw\nac dec 20 1k 10g\nwrite pre.raw\ntran 50p {B["stop"]} 0 50p\nwrite pre.raw\n.endc\n.end\n')
+        + f'i2 vdd b2 {B["ibias"]}\ncl2 o2 0 {B["cload"]}\nvc c 0 {B["vcm"]}\nvd3 vd3 0 {B["vdd"]}\n' + ''.join(inst(f'x{k}', inp='c', inn=f'f{k}', out=f'o{k}', ibias=f'b{k}', **{O['cell']['supply']: 'vd3'}) + f'i{k} vd3 b{k} {B["ibias"]}\ncl{k} o{k} 0 {B["cload"]}\n' for k in (3, 4))
+        + f'vt f3 o3 dc 0 ac 1\nva n4 o4 0\nvb n4 f4 0\nit 0 n4 dc 0 ac 1\n.options temp={temp} reltol=1e-5 gmin=1e-12\n.control\nset filetype=ascii\nset appendwrite\nsave v(o1) v(o2) v(f3) v(o4) i(vdd) i(vd3) i(vt) i(vb) inoise_spectrum\nop\nwrite pre.raw\nac dec 20 1k 10g\nwrite pre.raw\ntran 50p {B["stop"]} 0 50p\nwrite pre.raw\nnoise v(o1) vin dec 20 1k 10g\nsetplot noise1\nwrite pre.raw\n.endc\n.end\n')
+def crossing(freq, wave):
+    """frequency at which the magnitude falls to 1, and 180 degrees plus the phase there, counted from the phase at the start"""
+    g = [abs(z) for z in wave]; k = next(i for i, z in enumerate(g) if z < 1); ph = [math.degrees(cmath.phase(z / wave[0])) for z in wave]
+    t = math.log(g[k - 1]) / math.log(g[k - 1] / g[k]); return freq[k - 1] * (freq[k] / freq[k - 1]) ** t, 180 + ph[k - 1] + t * (ph[k] - ph[k - 1])
 def results(f):
-    """{quantity: value} of a result file with OP, AC and transient"""
-    q = [{re.sub(r'^[vi]\((.*)\)$', r'\1', k.lower()).replace(':p', '').replace('#branch', ''): v for k, v in d.items()} for _, d in raw(f)]; op, ac, tr = q[0], q[1], q[2]
-    x = lambda d: d[next(iter(d))]; fr = [abs(z) for z in x(ac)]; h = ac['o1']; g = [abs(z) for z in h]; k = next(i for i, z in enumerate(g) if z < 1)
-    t = math.log(g[k - 1]) / math.log(g[k - 1] / g[k]); fu = fr[k - 1] * (fr[k] / fr[k - 1]) ** t; ph = [math.degrees(cmath.phase(z / h[0])) for z in h]; pm = 180 + ph[k - 1] + t * (ph[k] - ph[k - 1])
-    ts, o = [z.real for z in x(tr)], tr['o2']; dev = [abs(z - o[-1]) / B['step'] - 0.01 for z in o]; i = max(i for i, z in enumerate(dev) if z > 0); settled = ts[i] + (ts[i + 1] - ts[i]) * dev[i] / (dev[i] - dev[i + 1])
-    return {'supply current, uA': abs(op['vdd'][0]) * 1e6, 'output in unity gain, mV': op['o2'][0] * 1e3, 'gain, dB': 20 * math.log10(g[0]), 'unity-gain frequency, MHz': fu / 1e6, 'phase margin, deg': pm, 'settling to 1 %, ns': (settled - 5e-9) * 1e9}
+    """{quantity: value} of a result file with OP, AC, transient and noise"""
+    q = [{re.sub(r'^[vi]\((.*)\)$', r'\1', k.lower()).replace(':p', '').replace('#branch', ''): v for k, v in d.items()} for _, d in raw(f)]; op, ac, tr, noise = q[:4]
+    x = lambda d: [abs(z) for z in d[next(iter(d))]]; fu, pm = crossing(x(ac), ac['o1'])
+    # the loop cut in two: a, c = the parts of the injected current and voltage that enter the input, v and i = the voltage and the current of the two sources
+    loop = [1 / (a + c - 2 * a * c - 2 * i * v) - 1 for a, c, i, v in zip(ac['vb'], ac['f3'], ac['vt'], ac['o4'])]; lu, lp = crossing(x(ac), loop)
+    ts, o = x(tr), tr['o2']; size = o[-1] - o[0]; dev = [abs(z - o[-1]) / size - 0.01 for z in o]; i = max(i for i, z in enumerate(dev) if z > 0); settled = ts[i] + (ts[i + 1] - ts[i]) * dev[i] / (dev[i] - dev[i + 1])
+    vn = noise['in'] if 'in' in noise else noise['inoise_spectrum']; at = min(range(len(vn)), key=lambda i: abs(x(noise)[i] - 10e6))
+    return {'supply current, uA': abs(op['vd3'][0]) / 2 * 1e6, 'static error, mV': (o[-1] - B['vcm'] - B['step'] / 2) * 1e3, 'gain, dB': 20 * math.log10(abs(ac['o1'][0])), 'unity-gain frequency, MHz': fu / 1e6, 'phase margin, deg': pm,
+         'input noise at 10 MHz, nV/sqrt(Hz)': abs(vn[at]) * 1e9, 'settling to 1 %, ns': (settled - 5e-9) * 1e9, 'overshoot, %': 100 * (max(o) - o[-1]) / size, 'loop: unity-gain frequency, MHz': lu / 1e6, 'loop: phase margin, deg': lp}
+def spice(s): m = re.fullmatch(r'([-+.\de]+?)([fpnumkMG]?)', s); return float(m[1]) * dict(f=1e-15, p=1e-12, n=1e-9, u=1e-6, m=1e-3, k=1e3, M=1e6, G=1e9).get(m[2], 1)
+def maestro(corner, ref):
+    """the values that the test benches gave in ADE Assembler, against ours"""
+    if not os.path.exists(T + '/benches.txt'): return
+    rows = {(w[0], w[1]): w[3] for w in (l.split('\t') for l in open(T + '/benches.txt').read().split('\n') if l) if w[2] == corner}
+    for b in O['benches']:
+        off = []; missed = []
+        for name, _, spec, factor, quantity in b['outputs']:
+            try: v = float(rows[b['name'], name]); d = abs(v * factor / ref[quantity] - 1); lim = [spice(s) for s in spec[1:]]; met = {'lt': v < lim[0], 'gt': v > lim[0], 'range': lim[0] <= v <= lim[-1]}[spec[0]]
+            except (ValueError, KeyError): d = math.inf; met = False
+            off.append((d, name)); missed += [] if met else [name]
+        w = max(off); verdict(w[0] < B['maestro'] and not missed, f'{b["name"]} in ADE Assembler: largest difference {100 * w[0]:.2f} % ({w[1]}), specifications ' + ('met' if not missed else 'not met: ' + ' '.join(missed)))
 def simulate(netlists):
     """before and after layout, side by side, at the corners of the table"""
     d = T + '/sim'; shutil.rmtree(d, ignore_errors=True); os.makedirs(d + '/ng'); jobs = []
@@ -120,8 +150,9 @@ def simulate(netlists):
         except (OSError, IndexError, KeyError, StopIteration) as e: verdict(False, f'no ngspice result at {c}: {e!r}'); continue
         if 'schematic' not in R: continue
         print(f'  == {c}, {temp} degC' + ''.join(f'{k:>12s}' for k in ['ngspice', *R]))
-        for q in ref: print(f'     {q:26s}' + ''.join(f'{r[q]:12.4f}' for r in [ref, *R.values()]))
+        for q in R['schematic']: print(f'     {q:36s}' + ''.join(f'{r[q]:12.4f}' for r in [ref, *R.values()]))
         worst = max((abs(R['schematic'][q] / ref[q] - 1), q) for q in ref); verdict(worst[0] < B['tolerance'], f'schematic, Spectre against ngspice: largest difference {100 * worst[0]:.3f} % ({worst[1]})')
+        maestro(c, R['schematic'])
 if __name__ == '__main__':
     todo = sys.argv[1:] or ['check', 'pex', 'sim']; nets = {}
     with ThreadPoolExecutor(8) as ex:

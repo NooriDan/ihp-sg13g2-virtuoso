@@ -4,7 +4,7 @@
 # Results and screenshots in $WORK/run/menu/<part>.
 . test/common.sh; need "$B/sgtest" "make lib"
 OTA=$($PYTHON -c 'import sys; sys.path.insert(0, "gen"); from conf import load; print(load("ota")["cell"]["library"])')
-[ -d "$W/run/ota/$OTA" ] || DRAW_ONLY=1 bash example/ota.sh > /dev/null || { echo "FAIL  drawing the amplifier"; exit 1; }
+[ -d "$W/run/ota/$OTA" ] || OTA="sheets layout" bash example/ota.sh > /dev/null || { echo "FAIL  drawing the amplifier"; exit 1; }
 rm -rf "$W/run/menu"; mkdir -p "$W/run/menu"; cd "$W/run/menu" || exit 1
 if [ -n "$TEST_DISPLAY" ]; then echo "$TEST_DISPLAY" > disp; [ -z "$TEST_XAUTHORITY" ] || export XAUTHORITY=$TEST_XAUTHORITY; X=
 else                                          # only this user gets in: with a key
@@ -25,7 +25,7 @@ for part in ${PARTS:=layout schematic calibre}; do
 source $CADENCE_ENV
 if (-f $CALIBRE_ENV) source $CALIBRE_ENV
 cd $T
-setenv SG13G2_KLAYOUT $KLAYOUT_EDA; setenv SG13G2_CALIBRE $CALIBRE_EDA; setenv SG_EX $T; setenv SG_PORT $P; setenv SG_GEN $G; setenv SG_PART $part; setenv DISPLAY $D${TEST_XAUTHORITY:+; setenv XAUTHORITY $TEST_XAUTHORITY}
+setenv SG13G2_KLAYOUT $KLAYOUT_EDA; setenv SG13G2_CALIBRE $CALIBRE_EDA; setenv SG_EX $T; setenv SG_PORT $P; setenv SG_GEN $G; setenv SG_PART $part; setenv SG_OTA $W/run/ota; setenv DISPLAY $D${TEST_XAUTHORITY:+; setenv XAUTHORITY $TEST_XAUTHORITY}
 timeout ${TL:-150} virtuoso -log ./v.log < /dev/null >& /dev/null
 X
    eda "$T/go.csh" ) > "$T/out" 2>&1 &

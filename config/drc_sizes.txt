@@ -1,0 +1,52 @@
+# Exact sizes of cuts, for calibre/patterns.rb (format: see drc_patterns.txt), layers as IHP's main deck names them.
+# For each rule: a legal cut, cuts with one side right and the other wrong (two merged cuts, one side off by 10 nm), and the legal bar in the seal ring.
+V1.a merged up:             via1_drw 0 0 0.19 0.19 0 0.19 0.19 0.38
+V1.a merged across:         via1_drw 0 0 0.19 0.19 0.14 0 0.38 0.19
+V1.a short:                 via1_drw 0 0 0.19 0.18
+V1.a long:                  via1_drw 0 0 0.2 0.19
+V1.a ok:                    via1_drw 0 0 0.19 0.19
+V1.a ok bar in seal ring:   via1_drw 1 1 1.19 1.95, edgeseal_drw 0 0 3 7
+V2.a merged up:             via2_drw 0 0 0.19 0.19 0 0.19 0.19 0.38
+V2.a merged across:         via2_drw 0 0 0.19 0.19 0.14 0 0.38 0.19
+V2.a short:                 via2_drw 0 0 0.19 0.18
+V2.a long:                  via2_drw 0 0 0.2 0.19
+V2.a ok:                    via2_drw 0 0 0.19 0.19
+V2.a ok bar in seal ring:   via2_drw 1 1 1.19 1.95, edgeseal_drw 0 0 3 7
+V3.a merged up:             via3_drw 0 0 0.19 0.19 0 0.19 0.19 0.38
+V3.a merged across:         via3_drw 0 0 0.19 0.19 0.14 0 0.38 0.19
+V3.a short:                 via3_drw 0 0 0.19 0.18
+V3.a long:                  via3_drw 0 0 0.2 0.19
+V3.a ok:                    via3_drw 0 0 0.19 0.19
+V3.a ok bar in seal ring:   via3_drw 1 1 1.19 1.95, edgeseal_drw 0 0 3 7
+V4.a merged up:             via4_drw 0 0 0.19 0.19 0 0.19 0.19 0.38
+V4.a merged across:         via4_drw 0 0 0.19 0.19 0.14 0 0.38 0.19
+V4.a short:                 via4_drw 0 0 0.19 0.18
+V4.a long:                  via4_drw 0 0 0.2 0.19
+V4.a ok:                    via4_drw 0 0 0.19 0.19
+V4.a ok bar in seal ring:   via4_drw 1 1 1.19 1.95, edgeseal_drw 0 0 3 7
+TV1.a merged up:            topvia1_drw 0 0 0.42 0.42 0 0.42 0.42 0.84
+TV1.a merged across:        topvia1_drw 0 0 0.42 0.42 0.37 0 0.84 0.42
+TV1.a short:                topvia1_drw 0 0 0.42 0.41
+TV1.a long:                 topvia1_drw 0 0 0.43 0.42
+TV1.a ok:                   topvia1_drw 0 0 0.42 0.42
+TV1.a ok bar in seal ring:  topvia1_drw 1 1 1.42 3.1, edgeseal_drw 0 0 3 7
+TV2.a merged up:            topvia2_drw 0 0 0.9 0.9 0 0.9 0.9 1.8
+TV2.a merged across:        topvia2_drw 0 0 0.9 0.9 0.85 0 1.8 0.9
+TV2.a short:                topvia2_drw 0 0 0.9 0.89
+TV2.a long:                 topvia2_drw 0 0 0.91 0.9
+TV2.a ok:                   topvia2_drw 0 0 0.9 0.9
+TV2.a ok bar in seal ring:  topvia2_drw 1 1 1.9 5.5, edgeseal_drw 0 0 3 7
+Cnt.a ok:                   cont_drw 0 0 0.16 0.16
+Cnt.a small:                cont_drw 0 0 0.15 0.15
+Cnt.a large:                cont_drw 0 0 0.17 0.17
+Cnt.a merged up:            cont_drw 0 0 0.16 0.16 0 0.16 0.16 0.32
+Cnt.a merged across:        cont_drw 0 0 0.16 0.16 0.1 0 0.32 0.16
+CntB.a1 ok:                 cont_drw 0 0 0.16 0.34
+CntB.a wide:                cont_drw 0 0 0.17 0.34
+CntB.a narrow:              cont_drw 0 0 0.15 0.34
+Sdiod.d ok:                 activ_drw 0 0 8 1 0 7 8 8 0 1 1 7 7 1 8 7, psd_drw 0 0 8 1 0 7 8 8 0 1 1 7 7 1 8 7, nbulay_drw 2 2 6 6, recog_diode 2 2 6 6, thickgateox_drw 2 2 6 6, salblock_drw 2 2 6 6, nsd_block 2 2 6 6, cont_drw 3 3 3.3 4
+Sdiod.d short side:         activ_drw 0 0 8 1 0 7 8 8 0 1 1 7 7 1 8 7, psd_drw 0 0 8 1 0 7 8 8 0 1 1 7 7 1 8 7, nbulay_drw 2 2 6 6, recog_diode 2 2 6 6, thickgateox_drw 2 2 6 6, salblock_drw 2 2 6 6, nsd_block 2 2 6 6, cont_drw 3 3 3.3 3.25
+Sdiod.d narrow:             activ_drw 0 0 8 1 0 7 8 8 0 1 1 7 7 1 8 7, psd_drw 0 0 8 1 0 7 8 8 0 1 1 7 7 1 8 7, nbulay_drw 2 2 6 6, recog_diode 2 2 6 6, thickgateox_drw 2 2 6 6, salblock_drw 2 2 6 6, nsd_block 2 2 6 6, cont_drw 3 3 3.29 4
+Sdiod.e long side:          activ_drw 0 0 8 1 0 7 8 8 0 1 1 7 7 1 8 7, psd_drw 0 0 8 1 0 7 8 8 0 1 1 7 7 1 8 7, nbulay_drw 2 2 6 6, recog_diode 2 2 6 6, thickgateox_drw 2 2 6 6, salblock_drw 2 2 6 6, nsd_block 2 2 6 6, cont_drw 3 3 4 4.2
+Sdiod.e merged:             activ_drw 0 0 8 1 0 7 8 8 0 1 1 7 7 1 8 7, psd_drw 0 0 8 1 0 7 8 8 0 1 1 7 7 1 8 7, nbulay_drw 2 2 6 6, recog_diode 2 2 6 6, thickgateox_drw 2 2 6 6, salblock_drw 2 2 6 6, nsd_block 2 2 6 6, cont_drw 3 3 3.3 4 3 3.6 3.3 4.6
+Sdiod.d merged:             activ_drw 0 0 8 1 0 7 8 8 0 1 1 7 7 1 8 7, psd_drw 0 0 8 1 0 7 8 8 0 1 1 7 7 1 8 7, nbulay_drw 2 2 6 6, recog_diode 2 2 6 6, thickgateox_drw 2 2 6 6, salblock_drw 2 2 6 6, nsd_block 2 2 6 6, cont_drw 3 3 3.3 4 3.2 3 3.6 4
