@@ -20,7 +20,7 @@ def technology(corner):
         if not os.path.exists(d + '/qrcTechFile'): raise SystemExit(f'the stack could not be characterised, see {d}/simulation.log')
     return d
 S = P['query']; OUT = f'{S["folder"]}/{S["run"]}'      # what Quantus reads after LVS: folder/run.<extension>
-QUERY = ''.join(c.format(out=OUT, net=S['net_property'], device=S['device_property']) + '\n' for c in S['commands'])
+QUERY = ''.join(c.format(out=OUT, net=S['net_property'], place=S['place_property'], device=S['device_property']) + '\n' for c in S['commands'])
 def contacts(f):
     """the contacts on poly and those on active get a layer each: they differ in resistance, IHP's deck has one layer for both"""
     s = P['split']; t = open(f).read(); a, b = s['poly'], s['active']; new = f'{a} = {s["layer"]} NOT {s["over"]}\n{b} = {s["layer"]} AND {s["over"]}\n'

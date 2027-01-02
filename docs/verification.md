@@ -13,6 +13,7 @@ always the IHP Open PDK at the commit in `config/kit.toml`. **Nothing here was c
 | Calibre LVS of 25 wrong schematics | 25 found |
 | Calibre DRC, four decks, 120 layouts | same places marked, or a reason in `config/calibre.toml` |
 | extracted resistance and capacitance per area, corners typ, min, max | within 0.1 % of IHP's layer stack |
+| extraction (`rc`) of seven PLL layouts, four of them with cells in them, up to 5185 transistors, with Quantus 21.20 and 23.11 | all complete; same netlists as with the command list of v0.1.0 |
 | wires of an amplifier, Quantus against Magic | total capacitance 2.6 % lower with Quantus; Magic uses simpler formulas |
 
 - **The six LVS verdicts that differ:** four resistors with bends, which KLayout measures differently, and two

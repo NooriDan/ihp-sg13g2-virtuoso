@@ -215,14 +215,21 @@ ground = "sub!"              # net that takes the capacitance to the substrate
 folder = "quantus_in"        # in the run folder of LVS
 run = "lvsout"               # Quantus finds the files by this name and their extension
 net_property = 5             # numbers of the properties in the geometry by which Quantus tells nets and devices apart
+place_property = 6
 device_property = 7
-commands = [                 # {out} = folder/run, {net}, {device} = the numbers above
+commands = [                 # {out} = folder/run, {net}, {place}, {device} = the numbers above
   # settings of the geometry: they come before it and its table of layers are written
   "gds netprop number {net}",                           # without it Quantus rejects the geometry (unrecognizable property)
+  "gds placeprop number {place}",                       # the same, for placed cells: without it a layout with cells in it stops (illegal type in SREF)
   "gds devprop number {device}",                        # the same, for the devices
   "gds seed property device original",                  # a layer that is both device and pin, such as the MIM plate, needs it: Quantus asks for it
   "gds write {out}.agf",                                # the shapes Quantus extracts
   # the netlist of the layout
+  # for a layout with cells in it: without one of the next three the extraction of such a layout stops, and a flat one does not show it
+  "layout netlist trivial pins YES",                    # without it Quantus takes two parts of a net, such as the substrate, for two nets that touch
+  "layout netlist empty cells YES",                     # cells without devices, such as fillers and vias; Quantus stops without them
+  "layout netlist hierarchy AGF",                       # the netlist gets the same cells as the geometry; Quantus stops without it
+  "layout hierarchy write {out}.lph",                   # goes with the line above: without it some flat layouts stop (doesn't have a shape named M0)
   "layout netlist device templates YES",                # Quantus wants the parameter dt= on each device of the next file
   "layout netlist write {out}_pin_xy.spi",              # devices and the places of their pins
   "layout nametable write {out}.lnn EXPAND_CELLS",      # Quantus stops without it: names of the layout

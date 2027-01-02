@@ -4,7 +4,7 @@ IHP's open 130 nm BiCMOS process SG13G2 as a Cadence Virtuoso library, for desig
 repository holds the scripts that convert IHP's open PDK into that library. The library itself is not here: you build it
 from the files IHP has released.
 
-Status: [v0.1.1](CHANGELOG.md), tested with the tool versions in [Install](docs/install.md#tool-versions); maintained by
+Status: [v0.1.2](CHANGELOG.md), tested with the tool versions in [Install](docs/install.md#tool-versions); maintained by
 the repository owner. It is not an IHP product, and IHP has not checked it.
 
 | | | |

@@ -2,6 +2,14 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.1.2] - 2027-01-01
+
+### Fixed
+
+- Extraction stopped without a netlist for every layout that has cells in it. The list of Calibre commands that came with
+  0.1.1 lacked five that such layouts need. Layouts without cells in them were not affected, nor were DRC, LVS and
+  the library itself.
+
 ## [0.1.1] - 2027-01-01
 
 ### Added
@@ -50,5 +58,6 @@ These concern copies built from the source tree before v0.1.0.
 - The library loads its `display.drf` itself when the project has none, instead of showing "undefined packets".
 - Symbols: the name and the parameters of a device no longer lie on a wire that leaves to the right.
 
+[0.1.2]: https://github.com/NooriDan/ihp-sg13g2-virtuoso/releases/tag/v0.1.2
 [0.1.1]: https://github.com/NooriDan/ihp-sg13g2-virtuoso/releases/tag/v0.1.1
 [0.1.0]: https://github.com/NooriDan/ihp-sg13g2-virtuoso/releases/tag/v0.1.0
